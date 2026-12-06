@@ -301,7 +301,16 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full h-14 text-base sm:text-lg font-black shadow-lg shadow-indigo-200 gap-2.5 mt-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl"
                 >
-                  {loading ? "Signing In..." : "Sign In to Portal"} <ArrowRight className="h-5 w-5" />
+                  {loading ? (
+                    <>
+                      <span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                      Signing In...
+                    </>
+                  ) : (
+                    <>
+                      Sign In to Portal <ArrowRight className="h-5 w-5" />
+                    </>
+                  )}
                 </Button>
               </form>
             ) : (
@@ -429,7 +438,16 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full h-13 text-base font-black shadow-md shadow-indigo-200 gap-2 mt-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl"
                 >
-                  {loading ? "Creating Account..." : "Create Account & Sign In"} <ArrowRight className="h-5 w-5" />
+                  {loading ? (
+                    <>
+                      <span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                      Creating Account...
+                    </>
+                  ) : (
+                    <>
+                      Create Account & Sign In <ArrowRight className="h-5 w-5" />
+                    </>
+                  )}
                 </Button>
               </form>
             )}

@@ -1,16 +1,27 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { SectionSkeleton } from "@/components/ui/SectionSkeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { apiFetch, getReceiptPdfUrl } from "@/lib/api";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Payment, Student } from "@/types";
-import { RecordPaymentModal } from "@/components/payments/RecordPaymentModal";
-import { VerifyPaymentModal } from "@/components/payments/VerifyPaymentModal";
-import { WhatsAppModal } from "@/components/reminders/WhatsAppModal";
+const RecordPaymentModal = dynamic(
+  () => import("@/components/payments/RecordPaymentModal").then((m) => m.RecordPaymentModal),
+  { ssr: false }
+);
+const VerifyPaymentModal = dynamic(
+  () => import("@/components/payments/VerifyPaymentModal").then((m) => m.VerifyPaymentModal),
+  { ssr: false }
+);
+const WhatsAppModal = dynamic(
+  () => import("@/components/reminders/WhatsAppModal").then((m) => m.WhatsAppModal),
+  { ssr: false }
+);
 import { CreditCard, CheckCircle2, ShieldAlert, Download, RotateCcw, MessageSquareShare } from "lucide-react";
 
 export default function AdminPaymentsPage() {
@@ -19,6 +30,7 @@ export default function AdminPaymentsPage() {
   const [showRecordModal, setShowRecordModal] = useState(false);
   const [selectedVerifyPayment, setSelectedVerifyPayment] = useState<Payment | null>(null);
   const [waPaymentStudent, setWaPaymentStudent] = useState<{ id: string; name: string; phone: string } | null>(null);
+  const [pageLoading, setPageLoading] = useState(true);
 
   const loadData = async () => {
     try {
@@ -30,6 +42,8 @@ export default function AdminPaymentsPage() {
       setStudents(s);
     } catch {
       // Ignore
+    } finally {
+      setPageLoading(false);
     }
   };
 

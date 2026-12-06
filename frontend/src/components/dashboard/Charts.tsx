@@ -30,18 +30,8 @@ const COLORS = ["#4f46e5", "#10b981", "#f59e0b", "#6366f1", "#8b5cf6"];
 export function Charts({ chartsData }: ChartsProps) {
   if (!chartsData) return null;
 
-  const rawBreakdown = chartsData.payment_methods_breakdown || { UPI: 12000, CASH: 5000 };
-  const dailyData = Array.isArray(chartsData.daily) && chartsData.daily.length > 0
-    ? chartsData.daily
-    : [
-        { period: "Mon", collected: 15000, target: 20000 },
-        { period: "Tue", collected: 22000, target: 20000 },
-        { period: "Wed", collected: 18000, target: 20000 },
-        { period: "Thu", collected: 25000, target: 20000 },
-        { period: "Fri", collected: 28000, target: 20000 },
-        { period: "Sat", collected: 32000, target: 20000 },
-        { period: "Sun", collected: 12000, target: 20000 },
-      ];
+  const rawBreakdown = chartsData.payment_methods_breakdown || {};
+  const dailyData = Array.isArray(chartsData.daily) ? chartsData.daily : [];
 
   const pieData = Object.entries(rawBreakdown).map(([name, value]) => ({
     name: name.replace("_", " ").toUpperCase(),

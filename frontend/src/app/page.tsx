@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 import { safeStorage } from "@/lib/storage";
 import {
   BUSINESS_WHATSAPP_NUMBER,
@@ -56,6 +57,18 @@ export default function LandingPage() {
   const [submittedData, setSubmittedData] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [highlightForm, setHighlightForm] = useState(false);
+  const [adminBatches, setAdminBatches] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch("/api/v1/academic/batches")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setAdminBatches(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const courses = [
     {
@@ -195,23 +208,23 @@ export default function LandingPage() {
 
       {/* Main Header / Navigation */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-22 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3.5 group">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[64px] py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
             <img
               src="/logo.png"
               alt="Vaishnavi Classes Logo"
-              className="h-14 w-14 rounded-xl object-cover shadow-sm border border-slate-200 transition-transform group-hover:scale-105"
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-cover shadow-sm border border-slate-200 transition-transform group-hover:scale-105"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+                <span className="text-lg sm:text-2xl font-black tracking-tight text-slate-900">
                   Vaishnavi Classes
                 </span>
-                <span className="bg-indigo-100 text-indigo-800 text-xs font-black px-2.5 py-0.5 rounded-full border border-indigo-200">
+                <span className="hidden sm:inline-flex bg-indigo-100 text-indigo-800 text-xs font-black px-2.5 py-0.5 rounded-full border border-indigo-200">
                   Since 1996
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 font-semibold">
+              <p className="hidden sm:block text-xs sm:text-sm text-slate-600 font-semibold">
                 Pioneers in Quality Education &amp; Board Exam Coaching
               </p>
             </div>
@@ -228,29 +241,19 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => handleDirectChat()}
-              className="hidden sm:inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black px-5 py-3 rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg shadow-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Send className="h-4 w-4" />
               WhatsApp Us
             </button>
 
-            {mounted && user && user.role ? (
-              <Link
-                href={`/${user.role}`}
-                className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black px-5 py-3 rounded-xl shadow-sm transition-all"
-              >
-                <LogIn className="h-4 w-4" />
-                Open Dashboard ({user.role})
-              </Link>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-black px-5 py-3 rounded-xl shadow-sm transition-all"
-              >
-                <LogIn className="h-4 w-4" />
-                Portal Login
-              </Link>
-            )}
+            <Link
+              href={mounted && user && user.role ? `/${user.role}` : "/login"}
+              className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg shadow-sm transition-all whitespace-nowrap"
+            >
+              <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              Portal Login
+            </Link>
           </div>
         </div>
       </header>
@@ -275,45 +278,45 @@ export default function LandingPage() {
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-2">
                 <a
                   href="#enquiry"
-                  className="inline-flex items-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base px-7 py-4 rounded-xl shadow-lg shadow-emerald-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-xs transition-all cursor-pointer"
                 >
-                  <Send className="h-5 w-5" />
-                  Send WhatsApp Enquiry
+                  <Send className="h-4 w-4 shrink-0" />
+                  <span>Enquire Now</span>
                 </a>
 
                 <button
                   onClick={() => handleDirectChat()}
-                  className="inline-flex items-center gap-2.5 bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-300 font-black text-base px-6 py-4 rounded-xl shadow-xs transition-all hover:border-slate-400 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm px-4 py-2.5 rounded-lg shadow-xs transition-all cursor-pointer"
                 >
-                  <MessageSquare className="h-5 w-5 text-emerald-600" />
-                  Chat on WhatsApp (+91 96642 57346)
+                  <MessageSquare className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>WhatsApp Chat</span>
                 </button>
 
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 text-indigo-700 hover:text-indigo-900 font-black text-base px-4 py-4"
+                  className="inline-flex items-center gap-1 text-indigo-700 hover:text-indigo-900 font-semibold text-sm px-3 py-2"
                 >
-                  <span>Student/Staff Portal</span>
-                  <ArrowRight className="h-5 w-5" />
+                  <span>Portal Login</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
               {/* Trust Badges */}
-              <div className="pt-6 grid grid-cols-3 gap-4 border-t border-slate-200/80">
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-                  <p className="text-3xl sm:text-4xl font-black text-slate-900">28+</p>
-                  <p className="text-xs sm:text-sm text-slate-600 font-bold mt-1">Years of Trust (1996)</p>
+              <div className="pt-4 grid grid-cols-3 gap-2 sm:gap-4 border-t border-slate-200/80">
+                <div className="p-2.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs text-center sm:text-left">
+                  <p className="text-xl sm:text-3xl font-black text-slate-900">28+</p>
+                  <p className="text-[11px] sm:text-sm text-slate-600 font-semibold mt-0.5">Years (1996)</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-                  <p className="text-3xl sm:text-4xl font-black text-indigo-600">10,000+</p>
-                  <p className="text-xs sm:text-sm text-slate-600 font-bold mt-1">Successful Students</p>
+                <div className="p-2.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs text-center sm:text-left">
+                  <p className="text-xl sm:text-3xl font-black text-indigo-600">10,000+</p>
+                  <p className="text-[11px] sm:text-sm text-slate-600 font-semibold mt-0.5">Students</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-                  <p className="text-3xl sm:text-4xl font-black text-emerald-600">100%</p>
-                  <p className="text-xs sm:text-sm text-slate-600 font-bold mt-1">Digital Receipts &amp; Fees</p>
+                <div className="p-2.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs text-center sm:text-left">
+                  <p className="text-xl sm:text-3xl font-black text-emerald-600">100%</p>
+                  <p className="text-[11px] sm:text-sm text-slate-600 font-semibold mt-0.5">Digital Fees</p>
                 </div>
               </div>
             </div>
@@ -389,11 +392,11 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 px-6 pb-4 -mx-4 sm:mx-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {courses.map((course, idx) => (
               <div
                 key={idx}
-                className={`rounded-3xl p-7 border-2 ${course.color} transition-all duration-200 hover:shadow-xl flex flex-col justify-between group bg-white`}
+                className={`w-[68%] max-w-[260px] sm:w-[52%] sm:max-w-[280px] md:w-auto md:max-w-none min-h-[340px] md:min-h-0 snap-center shrink-0 md:shrink rounded-3xl p-5 sm:p-6 border-2 ${course.color} transition-all duration-200 hover:shadow-xl flex flex-col justify-between group bg-white`}
               >
                 <div>
                   <span className="text-xs font-black uppercase px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
@@ -644,6 +647,11 @@ export default function LandingPage() {
                         <option value="Revision & Test Series Batch">Revision &amp; Test Series Batch</option>
                         <option value="Fee Plan & Admission Inquiries">Fee Plan &amp; Admission Inquiries</option>
                         <option value="General Information">General Information</option>
+                        {adminBatches.map((b: any) => (
+                          <option key={b.id} value={b.name}>
+                            {b.name}{b.subject ? ` (${b.subject})` : ""}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -672,14 +680,17 @@ export default function LandingPage() {
                   </div>
 
                   {/* Submit Button */}
-                  <button
+                  <Button
                     type="submit"
                     disabled={submitting}
-                    className="w-full h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base sm:text-lg flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm"
                   >
-                    <Send className="h-5 w-5" />
-                    {submitting ? "Sending Enquiry Directly..." : "🚀 Send Enquiry Directly to Vaishnavi Classes"}
-                  </button>
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <Send className="h-4 w-4 shrink-0" />
+                      <span className="sm:hidden">{submitting ? "Sending..." : "Send Enquiry"}</span>
+                      <span className="hidden sm:inline">{submitting ? "Sending Enquiry..." : "Send Enquiry to Vaishnavi Classes"}</span>
+                    </span>
+                  </Button>
 
                   <p className="text-xs sm:text-sm text-center text-slate-500 font-medium">
                     Your enquiry is sent directly from the website without opening any external tabs or windows.

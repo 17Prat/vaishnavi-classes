@@ -10,10 +10,24 @@ export function getReceiptPdfUrl(receiptNumber: string): string {
   return `${BACKEND_BASE_URL}/receipts-pdf/${cleanReceipt}`;
 }
 
+const getCache = new Map<string, { data: any; ts: number }>();
+const CACHE_TTL_MS = 60_000; // 60 seconds
+
 export async function apiFetch<T = any>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+
+  // Invalidate cache on any mutation so fresh data is fetched next time
+  if (method !== "GET") {
+    getCache.clear();
+  } else if (typeof window !== "undefined") {
+    const cached = getCache.get(endpoint);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+  }
   let token: string | null = null;
   if (typeof window !== "undefined") {
     token = safeStorage.getItem("vaishnavi_token") || safeStorage.getItem("feeflow_token");
@@ -62,7 +76,11 @@ export async function apiFetch<T = any>(
       throw new Error(errorMsg);
     }
 
-    return res.json();
+    const data = await res.json();
+    if (method === "GET" && typeof window !== "undefined") {
+      getCache.set(endpoint, { data, ts: Date.now() });
+    }
+    return data;
   } catch (err: any) {
     if (typeof window !== "undefined") {
       // Provide robust instant fallback so pages never crash on client

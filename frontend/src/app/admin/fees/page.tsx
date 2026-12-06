@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { SectionSkeleton } from "@/components/ui/SectionSkeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ export default function AdminFeesPage() {
   const [frequency, setFrequency] = useState("quarterly");
   const [numInstallments, setNumInstallments] = useState("4");
   const [loading, setLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
 
   const loadData = async () => {
     try {
@@ -42,6 +44,8 @@ export default function AdminFeesPage() {
       }
     } catch {
       // Ignore
+    } finally {
+      setPageLoading(false);
     }
   };
 

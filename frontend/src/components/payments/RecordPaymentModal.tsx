@@ -132,7 +132,7 @@ export function RecordPaymentModal({
             >
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.student_id} — {s.full_name} (Balance: ₹{s.remaining_balance.toLocaleString()})
+                  {s.student_id} — {s.full_name} (Balance: ₹{(s.remaining_balance ?? 0).toLocaleString()})
                 </option>
               ))}
             </select>

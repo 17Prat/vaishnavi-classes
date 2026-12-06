@@ -25,8 +25,6 @@ export function Header() {
       }
     };
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 15000);
-    return () => clearInterval(interval);
   }, [user]);
 
   const markAllRead = async () => {

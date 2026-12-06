@@ -10,11 +10,13 @@ export async function GET() {
       .order("generated_at", { ascending: false });
 
     if (error) {
-      return NextResponse.json({ detail: error.message }, { status: 500 });
+      console.error("Receipts fetch error:", error.message);
+      return NextResponse.json([], { status: 200 });
     }
 
     return NextResponse.json(data || []);
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 500 });
+    console.error("Receipts route error:", err?.message);
+    return NextResponse.json([], { status: 200 });
   }
 }

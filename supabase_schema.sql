@@ -260,3 +260,4 @@ ON CONFLICT (staff_profile_id) DO NOTHING;
 INSERT INTO student_profiles (id, user_id, institute_id, student_id, guardian_name, guardian_phone)
 VALUES ('stu-prof-01', 'stu-vaishnavi-01', 'inst-vaishnavi-01', 'STU0001', 'Rajesh Patel', '+91 9123456789')
 ON CONFLICT (student_id) DO NOTHING;
+
