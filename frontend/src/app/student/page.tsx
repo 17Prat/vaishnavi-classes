@@ -61,12 +61,12 @@ export default function StudentDashboardPage() {
         {/* Welcome card */}
         <div className="bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 rounded-2xl p-6 text-white shadow-lg shadow-indigo-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2.5 py-1 rounded-full text-indigo-100 inline-block">
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-lg text-white inline-block">
                 Student ID: {user?.login_id}
               </span>
               {(studentMeta?.batch_name || studentMeta?.course_name) && (
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-400/25 border border-emerald-200/40 px-2.5 py-1 rounded-full text-emerald-100 inline-block">
+                <span className="text-[11px] font-bold bg-emerald-400/25 border border-emerald-200/40 px-2.5 py-1 rounded-lg text-emerald-50 inline-block leading-snug">
                   {studentMeta.batch_name || studentMeta.course_name}
                 </span>
               )}

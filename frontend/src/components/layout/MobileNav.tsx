@@ -154,7 +154,7 @@ export function MobileNav() {
       )}
 
       {/* Sticky Top Mobile Portal Bar (below Header, away from bottom-right Netlify badge) */}
-      <nav className="lg:hidden sticky top-16 sm:top-20 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-2 py-1.5 shadow-2xs">
+      <nav className="lg:hidden sticky top-16 sm:top-20 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-2 py-1.5 shadow-2xs">
         <div className="grid grid-cols-5 gap-1 items-center">
           {nav.map((item) => {
             const Icon = item.icon;

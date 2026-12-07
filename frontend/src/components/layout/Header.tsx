@@ -40,7 +40,7 @@ export function Header() {
   if (!user) return null;
 
   return (
-    <header className="h-16 sm:h-20 bg-white border-b border-slate-200 sticky top-0 z-20 px-3 sm:px-8 flex items-center justify-between gap-2">
+    <header className="h-16 sm:h-20 bg-white border-b border-slate-200 sticky top-0 z-40 px-3 sm:px-8 flex items-center justify-between gap-2">
       {/* Left title / Breadcrumb */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 py-1.5 min-w-0">
         <img
@@ -75,13 +75,13 @@ export function Header() {
 
           {/* Notifications Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-xl bg-white shadow-xl border border-slate-200 p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
-                <span className="text-sm font-bold text-slate-800">Notifications</span>
+            <div className="fixed inset-x-3 top-16 sm:top-20 sm:inset-x-auto sm:right-8 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-2">
+                <span className="text-sm font-black text-slate-900">Notifications</span>
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllRead}
-                    className="text-xs text-indigo-600 hover:underline font-medium"
+                    className="text-xs text-indigo-600 hover:underline font-bold"
                   >
                     Mark all read
                   </button>
@@ -89,24 +89,26 @@ export function Header() {
               </div>
               <div className="max-h-72 overflow-y-auto space-y-2">
                 {notifications.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-4">No notifications</p>
+                  <p className="text-xs text-slate-500 text-center py-4">No notifications</p>
                 ) : (
                   notifications.map((n) => (
                     <div
                       key={n.id}
-                      className={`p-2.5 rounded-lg text-xs transition-colors ${
-                        n.is_read ? "bg-slate-50 text-slate-600" : "bg-indigo-50/60 text-slate-800 font-medium"
+                      className={`p-3 rounded-xl text-xs transition-colors border ${
+                        n.is_read
+                          ? "bg-slate-50 border-slate-100 text-slate-700"
+                          : "bg-indigo-50/80 border-indigo-100 text-slate-900"
                       }`}
                     >
-                      <div className="flex items-start gap-2">
+                      <div className="flex items-start gap-2.5">
                         {n.notification_type === "payment" ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                         ) : (
                           <AlertCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
                         )}
-                        <div>
-                          <p className="font-semibold">{n.title}</p>
-                          <p className="text-slate-500 mt-0.5">{n.message}</p>
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-slate-900 leading-snug">{n.title}</p>
+                          <p className="text-slate-700 mt-0.5 leading-snug">{n.message}</p>
                         </div>
                       </div>
                     </div>

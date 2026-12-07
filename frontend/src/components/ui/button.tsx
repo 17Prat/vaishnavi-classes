@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center max-w-full whitespace-normal text-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex flex-row items-center justify-center gap-1.5 max-w-full text-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
@@ -22,7 +21,7 @@ const buttonVariants = cva(
         default: "min-h-10 px-4 py-2",
         sm: "min-h-9 rounded-lg px-3 text-xs",
         lg: "min-h-11 rounded-xl px-6 text-base",
-        icon: "h-10 w-10 shrink-0",
+        icon: "h-10 w-10 shrink-0 p-0",
       },
     },
     defaultVariants: {
@@ -39,20 +38,12 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, style, ...props }, ref) => {
+  ({ className, variant, size, ...props }, ref) => {
     return (
-      <AstryxButton
-        ref={ref as any}
-        style={{
-          whiteSpace: "normal",
-          height: "auto",
-          minHeight: size === "sm" ? "36px" : size === "lg" ? "48px" : "40px",
-          lineHeight: 1.3,
-          maxWidth: "100%",
-          ...style,
-        }}
+      <button
+        ref={ref}
         className={cn(buttonVariants({ variant, size, className }))}
-        {...(props as any)}
+        {...props}
       />
     );
   }

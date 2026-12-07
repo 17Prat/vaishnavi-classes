@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Badge as AstryxBadge } from "@astryxdesign/core/Badge";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors max-w-full truncate",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors max-w-full",
   {
     variants: {
       variant: {
@@ -25,16 +24,11 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends React.HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof badgeVariants> {}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
-  return (
-    <AstryxBadge
-      className={cn(badgeVariants({ variant }), className)}
-      {...(props as any)}
-    />
-  );
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
 export { Badge, badgeVariants };

@@ -162,16 +162,30 @@ export default function AdminStudentsPage() {
       setCustomOriginalFee("");
       loadData();
       if (created?.id) {
-        const waUrl = getCredentialsWhatsAppUrl(
-          {
-            fullName: created.full_name || fullName,
-            loginId: created.login_id || created.student_id,
-            password: created.initial_password || customPassword.trim() || "student123",
-            courseName: assignedBatchName,
-          },
-          created.phone || phone || guardianPhone
+        const finalLoginId = created.login_id || created.student_id;
+        const finalPwd = created.initial_password || customPassword.trim() || "student123";
+        const targetPhone = created.phone || phone || guardianPhone;
+        openWhatsAppChat(
+          getCredentialsWhatsAppUrl(
+            {
+              fullName: created.full_name || fullName,
+              loginId: finalLoginId,
+              password: finalPwd,
+              courseName: assignedBatchName,
+            },
+            targetPhone
+          ),
+          true
         );
-        openWhatsAppChat(waUrl);
+        setCredModalStudent({
+          id: created.id,
+          full_name: created.full_name || fullName,
+          login_id: finalLoginId,
+          phone: targetPhone,
+          guardian_phone: created.guardian_phone || guardianPhone,
+          batch_name: assignedBatchName,
+          initial_password: finalPwd,
+        });
       }
     } catch (err: any) {
       alert("Failed to enroll student: " + (err.message || "Unknown error"));

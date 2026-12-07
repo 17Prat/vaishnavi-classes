@@ -1,18 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <AstryxCard
-      ref={ref as any}
+    <div
+      ref={ref}
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white text-slate-950 shadow-sm",
+        "rounded-2xl border border-slate-200/80 bg-white text-slate-900 shadow-sm",
         className
       )}
-      {...(props as any)}
+      {...props}
     />
   )
 );
@@ -20,12 +19,12 @@ Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex flex-col space-y-1.5 p-4 sm:p-6", className)} {...props} />
+    <div ref={ref} className={cn("flex flex-col space-y-1.5 p-4 sm:p-6 text-slate-900", className)} {...props} />
   )
 );
 CardHeader.displayName = "CardHeader";
 
-const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
+const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
@@ -37,22 +36,22 @@ const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HT
 CardTitle.displayName = "CardTitle";
 
 const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(
-  ({ className, style, ...props }, ref) => (
-    <p ref={ref} style={{ color: "#0f172a", ...style }} className={cn("text-sm !text-slate-900", className)} {...props} />
+  ({ className, ...props }, ref) => (
+    <p ref={ref} className={cn("text-sm text-slate-600", className)} {...props} />
   )
 );
 CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("p-4 sm:p-6 pt-0", className)} {...props} />
+    <div ref={ref} className={cn("p-4 sm:p-6 pt-0 text-slate-900", className)} {...props} />
   )
 );
 CardContent.displayName = "CardContent";
 
 const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, style, ...props }, ref) => (
-    <div ref={ref} style={{ color: "#0f172a", ...style }} className={cn("flex items-center p-4 sm:p-6 pt-0 !text-slate-900", className)} {...props} />
+  ({ className, ...props }, ref) => (
+    <div ref={ref} className={cn("flex items-center p-4 sm:p-6 pt-0 text-slate-900", className)} {...props} />
   )
 );
 CardFooter.displayName = "CardFooter";

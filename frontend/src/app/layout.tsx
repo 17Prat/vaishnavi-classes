@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@astryxdesign/core/reset.css";
-import "@astryxdesign/core/astryx.css";
 import "./globals.css";
-import { Theme } from "@astryxdesign/core/theme";
-import { themes, defaultThemeSlug } from "@/astryx-themes";
 import { AuthProvider } from "@/lib/auth";
 import { FloatingWhatsAppButton } from "@/components/whatsapp/FloatingWhatsAppButton";
 
@@ -32,13 +28,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased selection:bg-indigo-500 selection:text-white">
-        <Theme theme={themes[defaultThemeSlug]}>
-          <AuthProvider>
-            {children}
-            <FloatingWhatsAppButton />
-          </AuthProvider>
-        </Theme>
+      <body className="font-sans antialiased bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white">
+        <AuthProvider>
+          {children}
+          <FloatingWhatsAppButton />
+        </AuthProvider>
       </body>
     </html>
   );

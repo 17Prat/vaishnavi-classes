@@ -50,6 +50,7 @@ export default function LoginPage() {
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [adminAuthLoginId, setAdminAuthLoginId] = useState("");
   const [adminAuthPassword, setAdminAuthPassword] = useState("");
+  const [regSuccess, setRegSuccess] = useState<any>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -167,21 +168,26 @@ export default function LoginPage() {
           : {}),
       });
 
+      const courseLabel = regRole === "student" ? regCourse : undefined;
+      setRegSuccess({
+        loginId: u.login_id,
+        name: u.full_name,
+        role: u.role,
+        password: regPassword,
+        phone: regPhone,
+        course: courseLabel,
+      });
+
       const waUrl = getCredentialsWhatsAppUrl(
         {
-          fullName: u.full_name || regFullName,
+          fullName: u.full_name,
           loginId: u.login_id,
           password: regPassword,
-          courseName: regRole === "student" ? regCourse : undefined,
-          roleLabel: regRole,
+          courseName: courseLabel,
         },
         regPhone
       );
-
-      router.replace(`/${u.role}`);
-      setTimeout(() => {
-        openWhatsAppChat(waUrl);
-      }, 250);
+      openWhatsAppChat(waUrl, true);
     } catch (err: any) {
       setError(err.message || "Registration failed. Please try again.");
     } finally {
@@ -240,7 +246,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-purple-50/30 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-purple-50/30 flex items-center justify-center p-4 pb-24 sm:pb-6">
       <div className="w-full max-w-md">
         {/* Branding header */}
         <div className="text-center mb-6">
@@ -264,6 +270,7 @@ export default function LoginPage() {
             onClick={() => {
               setActiveTab("login");
               setError("");
+              setRegSuccess(null);
             }}
             className={`flex-1 py-2.5 sm:py-3 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
               activeTab === "login"
@@ -278,6 +285,7 @@ export default function LoginPage() {
             onClick={() => {
               setActiveTab("register");
               setError("");
+              setRegSuccess(null);
             }}
             className={`flex-1 py-2.5 sm:py-3 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
               activeTab === "register"
@@ -309,8 +317,61 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* TAB 1: LOGIN FORM */}
-            {activeTab === "login" ? (
+            {regSuccess ? (
+              <div className="p-4 sm:p-5 bg-emerald-50 border-2 border-emerald-300 text-slate-900 rounded-2xl text-sm font-medium space-y-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="font-black text-base sm:text-lg text-slate-900">
+                      Account created! Opening WhatsApp...
+                    </p>
+                    <p className="mt-1 text-xs sm:text-sm text-slate-700 font-semibold">
+                      Your User ID &amp; Password are being sent to your WhatsApp ({regSuccess.phone}).
+                    </p>
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-white border border-emerald-200 text-xs sm:text-sm space-y-1">
+                      <p className="text-slate-900">
+                        <span className="font-bold text-slate-600">User ID:</span>{" "}
+                        <span className="font-mono font-black text-indigo-700">{regSuccess.loginId}</span>
+                      </p>
+                      <p className="text-slate-900">
+                        <span className="font-bold text-slate-600">Password:</span>{" "}
+                        <span className="font-mono font-black text-slate-900">{regSuccess.password}</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      openWhatsAppChat(
+                        getCredentialsWhatsAppUrl(
+                          {
+                            fullName: regSuccess.name,
+                            loginId: regSuccess.loginId,
+                            password: regSuccess.password,
+                            courseName: regSuccess.course,
+                          },
+                          regSuccess.phone || ""
+                        ),
+                        true
+                      )
+                    }
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm h-11"
+                  >
+                    <Send className="h-4 w-4 shrink-0" /> Open WhatsApp Again
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => router.push(`/${regSuccess.role}`)}
+                    className="bg-white border-emerald-300 text-slate-900 font-black text-xs sm:text-sm h-11"
+                  >
+                    Go to Dashboard →
+                  </Button>
+                </div>
+              </div>
+            ) : activeTab === "login" ? (
               <form onSubmit={handleLogin} className="space-y-5">
                 <div>
                   <label className="text-base font-black text-slate-800 block mb-2">

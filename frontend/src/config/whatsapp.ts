@@ -71,15 +71,16 @@ export function getDirectChatWhatsAppUrl(
 /**
  * Opens WhatsApp link safely on both mobile devices and desktop
  */
-export function openWhatsAppChat(url: string) {
+export function openWhatsAppChat(url: string, directMobileRedirect = false) {
   if (typeof window === "undefined") return;
 
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (isMobile) {
-    // On mobile devices (especially iOS Safari), direct navigation reliably launches WhatsApp without popup blocking
-    window.location.href = url;
+  if (isMobile && directMobileRedirect) {
+    // On iOS/Android after async submit, direct navigation opens WhatsApp without popup blocker
+    window.location.assign(url);
+  } else if (isMobile) {
+    window.open(url, "_blank");
   } else {
-    // Desktop: opens WhatsApp Web or desktop client tab
     window.open(url, "_blank", "noopener,noreferrer");
   }
 }
