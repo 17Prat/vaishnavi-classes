@@ -238,13 +238,15 @@ export default function AdminEnquiriesPage() {
                       <td className="px-5 py-4">
                         <div className="font-black text-slate-900 text-lg leading-snug">{enquiry.customer_name}</div>
                         <div className="text-sm text-slate-600 font-mono font-bold mt-0.5">
-                          {new Date(enquiry.created_at).toLocaleString("en-IN", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          {enquiry.created_at
+                            ? new Date(enquiry.created_at).toLocaleString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "Recent"}
                         </div>
                       </td>
 

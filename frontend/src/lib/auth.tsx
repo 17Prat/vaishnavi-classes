@@ -81,11 +81,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ login_id: loginId, password }),
     });
 
-    const accessToken = res.access_token;
-    const userData = res.user;
+    const accessToken = res?.access_token;
+    const userData = res?.user;
+    if (!accessToken || !userData || !userData.role) {
+      throw new Error("Invalid login response from server.");
+    }
 
     safeStorage.setItem("feeflow_token", accessToken);
     safeStorage.setItem("feeflow_user", JSON.stringify(userData));
+    safeStorage.setItem("vaishnavi_token", accessToken);
+    safeStorage.setItem("vaishnavi_user", JSON.stringify(userData));
 
     setToken(accessToken);
     setUser(userData);
@@ -105,11 +110,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify(data),
     });
 
-    const accessToken = res.access_token;
-    const userData = res.user;
+    const accessToken = res?.access_token;
+    const userData = res?.user;
+    if (!accessToken || !userData || !userData.role) {
+      throw new Error("Invalid registration response from server.");
+    }
 
     safeStorage.setItem("feeflow_token", accessToken);
     safeStorage.setItem("feeflow_user", JSON.stringify(userData));
+    safeStorage.setItem("vaishnavi_token", accessToken);
+    safeStorage.setItem("vaishnavi_user", JSON.stringify(userData));
 
     setToken(accessToken);
     setUser(userData);
@@ -137,6 +147,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     safeStorage.removeItem("feeflow_token");
     safeStorage.removeItem("feeflow_user");
+    safeStorage.removeItem("vaishnavi_token");
+    safeStorage.removeItem("vaishnavi_user");
     setToken(null);
     setUser(null);
     window.location.href = "/login";
@@ -148,6 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (u && typeof u === "object" && !Array.isArray(u) && u.role && u.full_name) {
         setUser(u);
         safeStorage.setItem("feeflow_user", JSON.stringify(u));
+        safeStorage.setItem("vaishnavi_user", JSON.stringify(u));
       }
     } catch {
       // Ignore

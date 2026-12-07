@@ -465,7 +465,7 @@ export default function AdminStudentsPage() {
                 <option value="">Select Fee Plan (or enter custom fees below)</option>
                 {feePlans.map((fp) => (
                   <option key={fp.id} value={fp.id}>
-                    {fp.name} (₹{fp.total_amount.toLocaleString()})
+                    {fp.name} (₹{Number(fp.total_amount ?? 0).toLocaleString("en-IN")})
                   </option>
                 ))}
               </select>

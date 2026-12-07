@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,14 @@ export function RecordPaymentModal({
   onSuccess,
 }: RecordPaymentModalProps) {
   const [studentId, setStudentId] = useState(preSelectedStudentId || (students[0]?.id || ""));
+
+  useEffect(() => {
+    if (preSelectedStudentId) {
+      setStudentId(preSelectedStudentId);
+    } else if (!studentId && students && students.length > 0) {
+      setStudentId(students[0].id);
+    }
+  }, [preSelectedStudentId, students, studentId]);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
   const [ref, setRef] = useState("");
