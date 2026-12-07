@@ -1,19 +1,25 @@
-import { NextResponse } from "next/server";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+export async function GET(req: NextRequest) {
+  const { auth, errorResponse } = await requireAuth(req);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    const { supabase, user } = auth;
+    let query = supabase
       .from("receipts")
       .select("*")
+      .eq("institute_id", user.institute_id)
       .order("generated_at", { ascending: false });
 
+    if (user.role === "student") {
+      query = query.eq("student_login_id", user.login_id);
+    }
+
+    const { data, error } = await query;
     if (error) {
-      return NextResponse.json({ detail: error.message }, { status: 503 });
+      return NextResponse.json({ detail: error.message }, { status: 500 });
     }
 
     const formatted = (data || []).map((r: any) => ({
@@ -33,6 +39,6 @@ export async function GET() {
 
     return NextResponse.json(formatted);
   } catch (err: any) {
-    return NextResponse.json({ detail: err?.message }, { status: 503 });
+    return NextResponse.json({ detail: err?.message }, { status: 500 });
   }
 }

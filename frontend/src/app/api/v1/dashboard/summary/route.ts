@@ -1,22 +1,24 @@
-import { NextResponse } from "next/server";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+export async function GET(req: NextRequest) {
+  const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
-    const supabase = getSupabaseAdmin();
+    const { supabase, user } = auth;
     const [
       { count: totalStudents },
       { count: totalStaff },
       { data: payments },
       { data: studentFees },
+      { data: overdueInstallments },
     ] = await Promise.all([
-      supabase.from("student_profiles").select("*", { count: "exact", head: true }),
-      supabase.from("staff_profiles").select("*", { count: "exact", head: true }),
-      supabase.from("payments").select("amount, status, payment_date"),
-      supabase.from("student_fees").select("final_payable"),
+      supabase.from("student_profiles").select("*", { count: "exact", head: true }).eq("institute_id", user.institute_id),
+      supabase.from("staff_profiles").select("*", { count: "exact", head: true }).eq("institute_id", user.institute_id),
+      supabase.from("payments").select("amount, status, payment_date").eq("institute_id", user.institute_id),
+      supabase.from("student_fees").select("final_payable").eq("institute_id", user.institute_id),
+      supabase.from("installments").select("amount, paid_amount, due_date, status, student_fees!inner(institute_id)").neq("status", "paid").lt("due_date", new Date().toISOString().slice(0, 10)),
     ]);
 
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -45,6 +47,10 @@ export async function GET() {
       0
     );
 
+    const totalOverdue = (overdueInstallments || [])
+      .filter((i: any) => (i.student_fees as any)?.institute_id === user.institute_id)
+      .reduce((sum: number, i: any) => sum + Math.max(0, Number(i.amount || 0) - Number(i.paid_amount || 0)), 0);
+
     const pendingAmount = Math.max(0, totalFees - totalCollected);
     const collectionRate = totalFees > 0 ? Math.round((totalCollected / totalFees) * 1000) / 10 : 0;
 
@@ -54,13 +60,13 @@ export async function GET() {
       total_fees: totalFees,
       total_collected: totalCollected,
       total_pending: pendingAmount,
-      total_overdue: 0,
+      total_overdue: totalOverdue,
       today_collected: todayCollected,
       monthly_collected: monthlyCollected,
       collection_rate_percentage: collectionRate,
       pending_verifications_count: pendingVerifications,
     });
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }

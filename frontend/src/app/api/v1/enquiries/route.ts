@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+export async function GET(req: NextRequest) {
+  const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
-    const supabase = getSupabaseAdmin();
+    const { supabase, user } = auth;
     const { data, error } = await supabase
       .from("enquiries")
       .select("*")
+      .eq("institute_id", user.institute_id)
       .order("created_at", { ascending: false });
 
-    if (error) return NextResponse.json({ detail: error.message }, { status: 503 });
+    if (error) return NextResponse.json({ detail: error.message }, { status: 500 });
 
     const formatted = (data || []).map((e: any) => ({
       ...e,
@@ -23,7 +25,7 @@ export async function GET() {
     }));
     return NextResponse.json(formatted);
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }
 
@@ -33,13 +35,19 @@ export async function POST(req: NextRequest) {
   }
   try {
     const body = await req.json();
+    const name = String(body.student_name || body.customer_name || body.fullName || "").trim();
+    const phone = String(body.phone || body.mobile_number || body.mobileNumber || "").trim();
+    if (!name || !phone) {
+      return NextResponse.json({ detail: "Name and mobile number are required" }, { status: 400 });
+    }
+
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("enquiries")
       .insert({
-        institute_id: body.institute_id || "inst-vaishnavi-01",
-        student_name: body.student_name || body.customer_name || body.fullName,
-        phone: body.phone || body.mobile_number || body.mobileNumber,
+        institute_id: "inst-vaishnavi-01",
+        student_name: name,
+        phone,
         email: body.email || null,
         course_interested: body.course_interested || body.service_type || body.serviceType || null,
         notes: body.notes || body.message || null,

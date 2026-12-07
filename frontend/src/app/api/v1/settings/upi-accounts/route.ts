@@ -1,14 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
   }
+  const { auth, errorResponse } = await requireAuth(req);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
     const supabase = getSupabaseAdmin();
-    const { data: inst } = await supabase.from("institutes").select("*").limit(1).maybeSingle();
-    if (!inst) return NextResponse.json({ detail: "Institute not found" }, { status: 503 });
+    const { data: accounts, error } = await supabase
+      .from("upi_accounts")
+      .select("*")
+      .eq("institute_id", auth.user.institute_id)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (!error && Array.isArray(accounts) && accounts.length > 0) {
+      return NextResponse.json(accounts);
+    }
+
+    const { data: inst } = await supabase
+      .from("institutes")
+      .select("id, name, upi_vpa, created_at")
+      .eq("id", auth.user.institute_id)
+      .maybeSingle();
+
+    if (!inst) return NextResponse.json([]);
 
     return NextResponse.json([
       {
@@ -23,7 +43,7 @@ export async function GET() {
       },
     ]);
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }
 
@@ -31,33 +51,54 @@ export async function POST(req: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
   }
+  const { auth, errorResponse } = await requireAuth(req, ["admin"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
     const body = await req.json();
-    const supabase = getSupabaseAdmin();
-    const { data: inst } = await supabase.from("institutes").select("*").limit(1).maybeSingle();
-    if (!inst) return NextResponse.json({ detail: "Institute not found" }, { status: 503 });
-
-    if (body.is_default || body.upi_id) {
-      await supabase
-        .from("institutes")
-        .update({ upi_vpa: body.upi_id })
-        .eq("id", inst.id);
+    const upiId = (body.upi_id || "").trim();
+    if (!upiId) {
+      return NextResponse.json({ detail: "UPI ID is required" }, { status: 400 });
     }
 
-    return NextResponse.json(
-      {
+    const supabase = getSupabaseAdmin();
+    const isDefault = Boolean(body.is_default);
+
+    if (isDefault) {
+      await supabase
+        .from("upi_accounts")
+        .update({ is_default: false })
+        .eq("institute_id", auth.user.institute_id);
+
+      await supabase
+        .from("institutes")
+        .update({ upi_vpa: upiId })
+        .eq("id", auth.user.institute_id);
+    }
+
+    const { data: created, error } = await supabase
+      .from("upi_accounts")
+      .insert({
         id: `upi-${Date.now()}`,
-        institute_id: inst.id,
-        account_holder_name: body.account_holder_name || inst.name,
-        upi_id: body.upi_id,
-        display_name: body.display_name || body.account_holder_name,
-        is_default: true,
+        institute_id: auth.user.institute_id,
+        account_holder_name: (body.account_holder_name || "Vaishnavi Classes").trim(),
+        upi_id: upiId,
+        display_name: (body.display_name || body.account_holder_name || "Institute UPI").trim(),
+        is_default: isDefault,
         is_active: true,
-        created_at: new Date().toISOString(),
-      },
-      { status: 201 }
-    );
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        { detail: `${error.message}. Ensure supabase_migration_v2.sql has been executed.` },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(created, { status: 201 });
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }

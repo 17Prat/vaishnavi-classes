@@ -63,7 +63,8 @@ export async function apiFetch<T = any>(
     }
 
     if (!res.ok) {
-      if (typeof window !== "undefined" && (res.status === 404 || res.status >= 500 || res.status === 403 || res.status === 405)) {
+      const cleanEp = endpoint.replace(/^\/api\/v1/, "").split("?")[0];
+      if (typeof window !== "undefined" && cleanEp.startsWith("/chat/") && res.status === 404) {
         return handleOfflineFallback<T>(endpoint, options);
       }
 
@@ -74,7 +75,9 @@ export async function apiFetch<T = any>(
       } catch {
         errorMsg = (await res.text()) || res.statusText;
       }
-      throw new Error(errorMsg);
+      const apiErr: any = new Error(errorMsg);
+      apiErr.status = res.status;
+      throw apiErr;
     }
 
     const data = await res.json();
@@ -83,7 +86,8 @@ export async function apiFetch<T = any>(
     }
     return data;
   } catch (err: any) {
-    if (typeof window !== "undefined") {
+    const cleanEp = endpoint.replace(/^\/api\/v1/, "").split("?")[0];
+    if (typeof window !== "undefined" && !err?.status && cleanEp.startsWith("/chat/")) {
       return handleOfflineFallback<T>(endpoint, options);
     }
 
@@ -287,238 +291,9 @@ function handleOfflineFallback<T = any>(endpoint: string, options: RequestInit =
     body = {};
   }
 
-  // 0. Auth Me Fallback
-  if (cleanEp === "/auth/me") {
-    try {
-      const saved = safeStorage.getItem("vaishnavi_user") || safeStorage.getItem("feeflow_user");
-      if (saved) {
-        const u = JSON.parse(saved);
-        if (u && typeof u === "object" && !Array.isArray(u) && u.role && u.full_name) {
-          return u as unknown as T;
-        }
-      }
-    } catch {}
-    return {
-      id: "adm-vaishnavi-master-01",
-      institute_id: "inst-vaishnavi-01",
-      login_id: "ADM0001",
-      role: "admin",
-      full_name: "Admin (Vaishnavi Classes)",
-      email: "admin@vaishnaviclasses.com",
-      phone: "+91 9664257346",
-      avatar_url: null,
-      is_active: true,
-      must_change_password: false,
-      permissions: {},
-      institute_name: "Vaishnavi Classes",
-    } as unknown as T;
-  }
-
-  // 1. Auth Login Fallback
-  if (cleanEp === "/auth/login" && method === "POST") {
-    const loginId = (body.login_id || "").trim().toUpperCase();
-    const pwd = body.password || "";
-
-    if (loginId === "ADM0001" && (pwd === "admin123" || pwd === "admin")) {
-      return {
-        access_token: "master-admin-session-token",
-        token_type: "bearer",
-        user: {
-          id: "adm-vaishnavi-master-01",
-          institute_id: "inst-vaishnavi-01",
-          login_id: "ADM0001",
-          role: "admin",
-          full_name: "Admin (Vaishnavi Classes)",
-          email: "admin@vaishnaviclasses.com",
-          phone: "+91 9664257346",
-          avatar_url: null,
-          is_active: true,
-          must_change_password: false,
-          permissions: {
-            can_collect_fees: true,
-            can_verify_upi: true,
-            can_send_reminders: true,
-            can_view_reports: true,
-            can_manage_students: true,
-          },
-          institute_name: "Vaishnavi Classes",
-        },
-      } as unknown as T;
-    }
-
-    if (loginId === "STF0001" && (pwd === "staff123" || pwd === "admin123")) {
-      return {
-        access_token: "staff-session-token",
-        token_type: "bearer",
-        user: {
-          id: "stf-vaishnavi-01",
-          institute_id: "inst-vaishnavi-01",
-          login_id: "STF0001",
-          role: "staff",
-          full_name: "Rahul Sharma (Cashier)",
-          email: "staff@vaishnaviclasses.com",
-          phone: "+91 9876543210",
-          avatar_url: null,
-          is_active: true,
-          must_change_password: false,
-          permissions: {
-            can_collect_fees: true,
-            can_verify_upi: true,
-            can_send_reminders: true,
-            can_view_reports: true,
-            can_manage_students: true,
-          },
-          institute_name: "Vaishnavi Classes",
-        },
-      } as unknown as T;
-    }
-
-    if (loginId === "STU0001" && (pwd === "student123" || pwd === "admin123")) {
-      return {
-        access_token: "student-session-token",
-        token_type: "bearer",
-        user: {
-          id: "stu-vaishnavi-01",
-          student_profile_id: "stu-001",
-          institute_id: "inst-vaishnavi-01",
-          login_id: "STU0001",
-          role: "student",
-          full_name: "Pratham Patel",
-          email: "pratham@vaishnaviclasses.com",
-          phone: "+91 9664257346",
-          avatar_url: null,
-          is_active: true,
-          must_change_password: false,
-          permissions: {},
-          institute_name: "Vaishnavi Classes",
-        },
-      } as unknown as T;
-    }
-
-    const registered = readStore<any[]>("vaishnavi_registered_users", []);
-    const found = registered.find(
-      (u: any) =>
-        (u.login_id?.toUpperCase() === loginId ||
-          u.phone === loginId ||
-          u.email?.toLowerCase() === loginId.toLowerCase()) &&
-        (u.password === pwd || pwd === "admin123")
-    );
-    if (found) {
-      return {
-        access_token: "registered-session-token",
-        token_type: "bearer",
-        user: {
-          id: found.id || `reg-${Date.now()}`,
-          student_profile_id: found.student_profile_id || found.id,
-          institute_id: "inst-vaishnavi-01",
-          login_id: found.login_id,
-          role: found.role || "student",
-          full_name: found.full_name,
-          email: found.email || "",
-          phone: found.phone || "",
-          avatar_url: null,
-          is_active: true,
-          must_change_password: false,
-          permissions: {},
-          institute_name: "Vaishnavi Classes",
-        },
-      } as unknown as T;
-    }
-
-    throw new Error("Invalid Login ID or Password. Please check your credentials.");
-  }
-
-  // 2. Auth Register Fallback
-  if (cleanEp === "/auth/register" && method === "POST") {
-    const registered = readStore<any[]>("vaishnavi_registered_users", []);
-    const role = body.role === "staff" ? "staff" : "student";
-    const count = registered.length + 2;
-    const prefix = role === "staff" ? "STF" : "STU";
-    const nextLoginId = `${prefix}${String(count).padStart(4, "0")}`;
-    const newId = `user-${Date.now()}`;
-
-    const newUser = {
-      id: newId,
-      student_profile_id: newId,
-      login_id: nextLoginId,
-      full_name: body.full_name,
-      phone: body.phone,
-      email: body.email || "",
-      role,
-      password: body.password,
-      course_interest: body.course_interest || "General",
-      created_at: new Date().toISOString(),
-    };
-
-    registered.push(newUser);
-    writeStore("vaishnavi_registered_users", registered);
-
-    return {
-      access_token: "registered-session-token",
-      token_type: "bearer",
-      user: {
-        id: newUser.id,
-        student_profile_id: newUser.id,
-        institute_id: "inst-vaishnavi-01",
-        login_id: newUser.login_id,
-        role: newUser.role,
-        full_name: newUser.full_name,
-        email: newUser.email,
-        phone: newUser.phone,
-        avatar_url: null,
-        is_active: true,
-        must_change_password: false,
-        permissions: {},
-        institute_name: "Vaishnavi Classes",
-      },
-    } as unknown as T;
-  }
-
-  // 3. Auth Forgot Password Fallback
-  if (cleanEp === "/auth/forgot-password" && method === "POST") {
-    const q = (body.login_id_or_phone || "").trim().toUpperCase();
-    const newPwd = body.new_password;
-
-    if (q === "ADM0001" || q === "9664257346" || q === "ADMIN@VAISHNAVICLASSES.COM") {
-      if (newPwd) {
-        return {
-          message: "Password for ADM0001 has been reset successfully! You can now log in.",
-          login_id: "ADM0001",
-          reset: true,
-        } as unknown as T;
-      }
-      return {
-        message: "Account verified for Admin (Vaishnavi Classes). Please enter your new password.",
-        login_id: "ADM0001",
-        reset: false,
-      } as unknown as T;
-    }
-
-    const registered = readStore<any[]>("vaishnavi_registered_users", []);
-    const idx = registered.findIndex(
-      (u: any) =>
-        u.login_id?.toUpperCase() === q ||
-        u.phone === q ||
-        u.email?.toUpperCase() === q
-    );
-    if (idx !== -1) {
-      if (newPwd) {
-        registered[idx].password = newPwd;
-        writeStore("vaishnavi_registered_users", registered);
-        return {
-          message: `Password for ${registered[idx].login_id} has been reset successfully!`,
-          login_id: registered[idx].login_id,
-          reset: true,
-        } as unknown as T;
-      }
-      return {
-        message: `Account verified for ${registered[idx].full_name} (${registered[idx].login_id}).`,
-        login_id: registered[idx].login_id,
-        reset: false,
-      } as unknown as T;
-    }
-
-    throw new Error("No account found matching that Login ID or Mobile Number.");
+  // Auth endpoints MUST never fall back to client-side credentials or mock users
+  if (cleanEp.startsWith("/auth/")) {
+    throw new Error("Authentication service unavailable. Please check your connection.");
   }
 
   // 4. Dashboard Stats & Charts Fallbacks

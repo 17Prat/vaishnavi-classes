@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  hashPassword,
+  needsPasswordRehash,
+  signSessionToken,
+  verifyPassword,
+} from "@/lib/auth-server";
 
 export async function POST(req: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -7,10 +13,11 @@ export async function POST(req: NextRequest) {
   }
   try {
     const body = await req.json();
-    const loginId = (body.login_id || "").trim().toUpperCase();
+    const rawIdentifier = (body.login_id || "").trim();
+    const loginIdUpper = rawIdentifier.toUpperCase();
     const password = body.password || "";
 
-    if (!loginId || !password) {
+    if (!rawIdentifier || !password) {
       return NextResponse.json(
         { detail: "Login ID and password are required" },
         { status: 400 }
@@ -18,11 +25,23 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = getSupabaseAdmin();
-    const { data: user, error } = await supabase
+
+    // Lookup by login_id first, then fallback to phone or email
+    let { data: user, error } = await supabase
       .from("users")
       .select("*, institutes(name)")
-      .eq("login_id", loginId)
-      .single();
+      .eq("login_id", loginIdUpper)
+      .maybeSingle();
+
+    if (!user && rawIdentifier) {
+      const { data: byPhoneOrEmail } = await supabase
+        .from("users")
+        .select("*, institutes(name)")
+        .or(`phone.ilike.%${rawIdentifier.slice(-10)}%,email.ilike.${rawIdentifier}`)
+        .limit(1)
+        .maybeSingle();
+      user = byPhoneOrEmail;
+    }
 
     if (error || !user) {
       return NextResponse.json(
@@ -38,42 +57,57 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify password (supports plain or hashed match for initial seeded accounts)
-    if (user.hashed_password !== password) {
+    if (!verifyPassword(password, user.hashed_password)) {
       return NextResponse.json(
         { detail: "Invalid Login ID or Password" },
         { status: 401 }
       );
     }
 
-    // Update last_login
-    await supabase
-      .from("users")
-      .update({ last_login: new Date().toISOString() })
-      .eq("id", user.id);
+    // Automatically upgrade legacy unhashed seed passwords to scrypt$salt$hash
+    const updateFields: Record<string, any> = {
+      last_login: new Date().toISOString(),
+    };
+    if (needsPasswordRehash(user.hashed_password)) {
+      updateFields.hashed_password = hashPassword(password);
+    }
+    await supabase.from("users").update(updateFields).eq("id", user.id);
 
-    // Fetch staff permissions if staff
+    // Fetch role profile IDs and permissions
     let permissions: Record<string, boolean> = {};
+    let staffProfileId: string | null = null;
+    let studentProfileId: string | null = null;
+
     if (user.role === "staff") {
       const { data: staffProf } = await supabase
         .from("staff_profiles")
         .select("id, staff_permissions(*)")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
+      staffProfileId = staffProf?.id || null;
       if (staffProf?.staff_permissions) {
-        permissions = staffProf.staff_permissions as any;
+        permissions = (Array.isArray(staffProf.staff_permissions)
+          ? staffProf.staff_permissions[0]
+          : staffProf.staff_permissions) as any;
       }
+    } else if (user.role === "student") {
+      const { data: stuProf } = await supabase
+        .from("student_profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      studentProfileId = stuProf?.id || null;
     }
 
-    const token = Buffer.from(
-      JSON.stringify({
-        sub: user.id,
-        login_id: user.login_id,
-        role: user.role,
-        institute_id: user.institute_id,
-        exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
-      })
-    ).toString("base64");
+    const token = signSessionToken({
+      sub: user.id,
+      login_id: user.login_id,
+      role: user.role,
+      institute_id: user.institute_id,
+      student_profile_id: studentProfileId,
+      staff_profile_id: staffProfileId,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    });
 
     const userResponse = {
       id: user.id,
@@ -87,6 +121,8 @@ export async function POST(req: NextRequest) {
       is_active: user.is_active,
       must_change_password: user.must_change_password,
       permissions,
+      student_profile_id: studentProfileId,
+      staff_profile_id: staffProfileId,
       institute_name: (user.institutes as any)?.name || "Vaishnavi Classes",
     };
 

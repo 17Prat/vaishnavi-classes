@@ -1,15 +1,16 @@
-import { NextResponse } from "next/server";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+export async function GET(req: NextRequest) {
+  const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
-    const supabase = getSupabaseAdmin();
+    const { supabase, user } = auth;
     const { data: payments } = await supabase
       .from("payments")
       .select("amount, payment_method, payment_date, status")
+      .eq("institute_id", user.institute_id)
       .in("status", ["completed", "verified"]);
 
     const breakdown: Record<string, number> = {};
@@ -36,6 +37,6 @@ export async function GET() {
       payment_methods_breakdown: breakdown,
     });
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }

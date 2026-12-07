@@ -1,7 +1,14 @@
-import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabase";
+import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
+  }
+  const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
     const supabase = getSupabaseAdmin();
 
@@ -11,10 +18,10 @@ export async function GET() {
       { data: payments },
       { data: studentFees },
     ] = await Promise.all([
-      supabase.from("student_profiles").select("*", { count: "exact", head: true }),
-      supabase.from("staff_profiles").select("*", { count: "exact", head: true }),
-      supabase.from("payments").select("amount, status, payment_method, payment_date"),
-      supabase.from("student_fees").select("final_payable, paid_amount"),
+      supabase.from("student_profiles").select("*", { count: "exact", head: true }).eq("institute_id", auth.user.institute_id),
+      supabase.from("staff_profiles").select("*", { count: "exact", head: true }).eq("institute_id", auth.user.institute_id),
+      supabase.from("payments").select("amount, status, payment_method, payment_date").eq("institute_id", auth.user.institute_id),
+      supabase.from("student_fees").select("final_payable, paid_amount").eq("institute_id", auth.user.institute_id),
     ]);
 
     const totalCollected = (payments || [])

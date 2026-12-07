@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { requireAuth } from "@/lib/auth-server";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -25,15 +26,14 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+  const { auth, errorResponse } = await requireAuth(req, ["admin"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
     const body = await req.json();
-    const supabase = getSupabaseAdmin();
+    const { supabase, user } = auth;
 
     let targetClassId = body.class_id;
-    // Ensure a valid class_id exists in Supabase
     if (targetClassId) {
       const { data: existingCls } = await supabase
         .from("classes")
@@ -41,18 +41,13 @@ export async function POST(req: NextRequest) {
         .eq("id", targetClassId)
         .maybeSingle();
       if (!existingCls) {
-        // Maybe course_id was passed
         const { data: clsByCourse } = await supabase
           .from("classes")
           .select("id")
           .eq("course_id", targetClassId)
           .limit(1)
           .maybeSingle();
-        if (clsByCourse) {
-          targetClassId = clsByCourse.id;
-        } else {
-          targetClassId = "";
-        }
+        targetClassId = clsByCourse ? clsByCourse.id : "";
       }
     }
 
@@ -61,13 +56,17 @@ export async function POST(req: NextRequest) {
       if (firstCls) {
         targetClassId = firstCls.id;
       } else {
-        // Ensure a default course & class exist
-        let { data: firstCourse } = await supabase.from("courses").select("id").limit(1).maybeSingle();
+        let { data: firstCourse } = await supabase
+          .from("courses")
+          .select("id")
+          .eq("institute_id", user.institute_id)
+          .limit(1)
+          .maybeSingle();
         if (!firstCourse) {
           const { data: createdCourse } = await supabase
             .from("courses")
             .insert({
-              institute_id: "inst-vaishnavi-01",
+              institute_id: user.institute_id,
               name: "General Coaching Program",
               code: "GEN-01",
               description: "Default Coaching Course",

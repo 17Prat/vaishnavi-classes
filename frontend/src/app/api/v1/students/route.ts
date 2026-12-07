@@ -1,19 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { hashPassword, requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+export async function GET(req: NextRequest) {
+  const { auth, errorResponse } = await requireAuth(req);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    const { supabase, user } = auth;
+    let query = supabase
       .from("student_profiles")
       .select("*, users(full_name, email, phone, is_active, login_id), student_fees(*), enrollments(batch_id, batches(name, classes(name, courses(name))))")
+      .eq("institute_id", user.institute_id)
       .order("created_at", { ascending: false });
 
+    // Strict student data isolation: students can only read their own record
+    if (user.role === "student") {
+      query = query.eq("user_id", user.id);
+    }
+
+    const { data, error } = await query;
     if (error) {
-      return NextResponse.json({ detail: error.message }, { status: 503 });
+      return NextResponse.json({ detail: error.message }, { status: 500 });
     }
 
     const formatted = (data || []).map((s: any) => {
@@ -47,41 +54,45 @@ export async function GET() {
 
     return NextResponse.json(formatted);
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+  const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
     const body = await req.json();
-    const supabase = getSupabaseAdmin();
+    const { supabase } = auth;
 
     const { count } = await supabase
       .from("student_profiles")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      .eq("institute_id", auth.user.institute_id);
 
     const nextNum = (count || 0) + 1;
     const studentId = body.student_id || `STU${String(nextNum).padStart(4, "0")}`;
+    const initialPassword = body.custom_password || body.password || "student123";
 
     const { data: user, error: userErr } = await supabase
       .from("users")
       .insert({
-        institute_id: body.institute_id || "inst-vaishnavi-01",
+        institute_id: auth.user.institute_id,
         login_id: studentId,
-        hashed_password: body.password || "student123",
+        hashed_password: hashPassword(initialPassword),
         role: "student",
         full_name: body.full_name,
         email: body.email || null,
         phone: body.phone || null,
+        is_active: true,
+        must_change_password: true,
       })
       .select()
       .single();
 
-    if (userErr) {
-      return NextResponse.json({ detail: userErr.message }, { status: 400 });
+    if (userErr || !user) {
+      return NextResponse.json({ detail: userErr?.message || "Failed to create user" }, { status: 400 });
     }
 
     const { data: profile, error: profErr } = await supabase
@@ -97,12 +108,11 @@ export async function POST(req: NextRequest) {
       .select()
       .single();
 
-    if (profErr) {
-      return NextResponse.json({ detail: profErr.message }, { status: 400 });
+    if (profErr || !profile) {
+      return NextResponse.json({ detail: profErr?.message || "Failed to create profile" }, { status: 400 });
     }
 
     // Handle Batch Enrollment if batch_id provided
-    let batchName: string | null = null;
     if (body.batch_id) {
       let { data: ay } = await supabase
         .from("academic_years")
@@ -133,15 +143,9 @@ export async function POST(req: NextRequest) {
           status: "active",
         });
       }
-      const { data: batchRow } = await supabase
-        .from("batches")
-        .select("name")
-        .eq("id", body.batch_id)
-        .maybeSingle();
-      batchName = batchRow?.name || null;
     }
 
-    // Handle Fee Structure & Discount assignment
+    // Handle Fee Structure & Authoritative Server-Side Discount Calculation
     let totalFee = 0;
     let origAmount = Number(body.original_fee_amount || 0);
     if (body.fee_plan_id) {
@@ -157,29 +161,46 @@ export async function POST(req: NextRequest) {
 
     if (origAmount > 0 || body.fee_plan_id) {
       const discType = String(body.discount_type || "none").toLowerCase();
-      const discVal = Number(body.discount_value || 0);
-      let discAmt = Number(body.discount_amount || 0);
+      const discVal = Math.max(0, Number(body.discount_value || 0));
+      let discAmt = Math.max(0, Number(body.discount_amount || 0));
       if (discType === "percentage") {
-        discAmt = Math.round(((origAmount * discVal) / 100) * 100) / 100;
+        const cappedPct = Math.min(discVal, 100);
+        discAmt = Math.round(((origAmount * cappedPct) / 100) * 100) / 100;
       } else if (discType === "fixed") {
         discAmt = Math.min(discVal, origAmount);
+      } else {
+        discAmt = 0;
       }
-      totalFee = Math.max(0, origAmount - discAmt);
+      totalFee = Math.max(0, Math.round((origAmount - discAmt) * 100) / 100);
 
-      const { data: feeRow } = await supabase
+      // Insert core fields + optional discount metadata if migration v2 applied
+      const feeInsert: Record<string, any> = {
+        institute_id: user.institute_id,
+        student_id: profile.id,
+        fee_structure_id: body.fee_plan_id || null,
+        total_amount: origAmount,
+        discount_amount: discAmt,
+        final_payable: totalFee,
+        paid_amount: 0,
+        status: "pending",
+      };
+      let { data: feeRow, error: feeErr } = await supabase
         .from("student_fees")
         .insert({
-          institute_id: user.institute_id,
-          student_id: profile.id,
-          fee_structure_id: body.fee_plan_id || null,
-          total_amount: origAmount,
-          discount_amount: discAmt,
-          final_payable: totalFee,
-          paid_amount: 0,
-          status: "pending",
+          ...feeInsert,
+          original_fee_amount: origAmount,
+          discount_type: discType,
+          discount_value: discVal,
+          discount_reason: body.discount_reason || null,
         })
         .select()
         .single();
+
+      if (feeErr) {
+        // Fallback if optional v2 columns haven't been migrated yet
+        const retry = await supabase.from("student_fees").insert(feeInsert).select().single();
+        feeRow = retry.data;
+      }
 
       if (feeRow && totalFee > 0) {
         const instCount = 3;

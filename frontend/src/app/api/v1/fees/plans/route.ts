@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { requireAuth } from "@/lib/auth-server";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+export async function GET(req: NextRequest) {
+  const { auth, errorResponse } = await requireAuth(req);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
-    const supabase = getSupabaseAdmin();
+    const { supabase, user } = auth;
     const { data, error } = await supabase
       .from("fee_structures")
       .select("*")
+      .eq("institute_id", user.institute_id)
       .order("created_at", { ascending: false });
 
-    if (error) return NextResponse.json({ detail: error.message }, { status: 503 });
+    if (error) return NextResponse.json({ detail: error.message }, { status: 500 });
 
     const formatted = (data || []).map((f: any) => {
       const total = Number(f.total_amount || 0);
@@ -35,14 +36,14 @@ export async function GET() {
     });
     return NextResponse.json(formatted);
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
-  }
+  const { auth, errorResponse } = await requireAuth(req, ["admin"]);
+  if (errorResponse || !auth) return errorResponse!;
+
   try {
     const body = await req.json();
     const totalAmount =
@@ -53,11 +54,11 @@ export async function POST(req: NextRequest) {
       Number(body.transport_fee || 0) +
       Number(body.custom_fee || 0);
 
-    const supabase = getSupabaseAdmin();
+    const { supabase, user } = auth;
     const { data, error } = await supabase
       .from("fee_structures")
       .insert({
-        institute_id: body.institute_id || "inst-vaishnavi-01",
+        institute_id: user.institute_id,
         name: body.name,
         total_amount: totalAmount,
         frequency: body.installment_frequency || "quarterly",
@@ -83,6 +84,6 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+    return NextResponse.json({ detail: err.message }, { status: 500 });
   }
 }
