@@ -37,10 +37,12 @@ export default function LoginPage() {
   const [regFullName, setRegFullName] = useState("");
   const [regPhone, setRegPhone] = useState("");
   const [regEmail, setRegEmail] = useState("");
-  const [regRole, setRegRole] = useState<"student" | "staff">("student");
+  const [regRole, setRegRole] = useState<"student" | "staff" | "admin">("student");
   const [regCourse, setRegCourse] = useState("Class 11 Science (PCM)");
   const [regPassword, setRegPassword] = useState("");
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
+  const [adminAuthLoginId, setAdminAuthLoginId] = useState("");
+  const [adminAuthPassword, setAdminAuthPassword] = useState("");
   const [regSuccess, setRegSuccess] = useState<any>(null);
 
   // Forgot password modal state
@@ -87,6 +89,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (regRole === "admin" && (!adminAuthLoginId.trim() || !adminAuthPassword)) {
+      setError("Existing Admin Login ID & Password are required to create a new Admin account.");
+      return;
+    }
+
     setLoading(true);
     try {
       const u = await registerUser({
@@ -96,6 +103,12 @@ export default function LoginPage() {
         role: regRole,
         password: regPassword,
         course_interest: regCourse,
+        ...(regRole === "admin"
+          ? {
+              admin_auth_login_id: adminAuthLoginId.trim().toUpperCase(),
+              admin_auth_password: adminAuthPassword,
+            }
+          : {}),
       });
 
       setRegSuccess({
@@ -162,11 +175,6 @@ export default function LoginPage() {
         setForgotLoading(false);
       }
     }
-  };
-
-  const setDemoCredentials = (id: string, pwd: string) => {
-    setLoginId(id);
-    setPassword(pwd);
   };
 
   return (
@@ -299,16 +307,17 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-14 text-base sm:text-lg font-black shadow-lg shadow-indigo-200 gap-2.5 mt-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl"
+                  className="w-full h-14 text-base sm:text-lg font-black shadow-lg shadow-indigo-200 gap-2 mt-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl whitespace-nowrap"
                 >
                   {loading ? (
                     <>
-                      <span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                      Signing In...
+                      <span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+                      <span>Signing In...</span>
                     </>
                   ) : (
                     <>
-                      Sign In to Portal <ArrowRight className="h-5 w-5" />
+                      <span>Sign In to Portal</span>
+                      <ArrowRight className="h-5 w-5 shrink-0" />
                     </>
                   )}
                 </Button>
@@ -321,31 +330,70 @@ export default function LoginPage() {
                   <label className="text-sm font-black text-slate-800 block mb-2">
                     Register As
                   </label>
-                  <div className="grid grid-cols-2 gap-3 text-sm font-bold">
+                  <div className="grid grid-cols-3 gap-2 text-xs sm:text-sm font-bold">
                     <button
                       type="button"
                       onClick={() => setRegRole("student")}
-                      className={`p-3 rounded-xl border-2 flex items-center justify-center gap-2 transition-all ${
+                      className={`p-2.5 sm:p-3 rounded-xl border-2 flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all ${
                         regRole === "student"
                           ? "border-indigo-600 bg-indigo-50/80 text-indigo-700 font-black"
                           : "border-slate-200 text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <GraduationCap className="h-5 w-5" /> Student / Parent
+                      <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                      <span>Student</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setRegRole("staff")}
-                      className={`p-3 rounded-xl border-2 flex items-center justify-center gap-2 transition-all ${
+                      className={`p-2.5 sm:p-3 rounded-xl border-2 flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all ${
                         regRole === "staff"
                           ? "border-indigo-600 bg-indigo-50/80 text-indigo-700 font-black"
                           : "border-slate-200 text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <Building2 className="h-5 w-5" /> Staff / Faculty
+                      <Building2 className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                      <span>Staff</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRegRole("admin")}
+                      className={`p-2.5 sm:p-3 rounded-xl border-2 flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all ${
+                        regRole === "admin"
+                          ? "border-indigo-600 bg-indigo-50/80 text-indigo-700 font-black"
+                          : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                      <span>Admin</span>
                     </button>
                   </div>
                 </div>
+
+                {regRole === "admin" && (
+                  <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                    <p className="text-xs font-extrabold text-amber-900">
+                      Existing Admin Verification Required
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <Input
+                        placeholder="Existing Admin ID (e.g. ADM0001)"
+                        value={adminAuthLoginId}
+                        onChange={(e) => setAdminAuthLoginId(e.target.value.toUpperCase())}
+                        required
+                        className="h-10 text-xs sm:text-sm font-mono uppercase bg-white"
+                      />
+                      <Input
+                        type="password"
+                        placeholder="Existing Admin Password"
+                        value={adminAuthPassword}
+                        onChange={(e) => setAdminAuthPassword(e.target.value)}
+                        required
+                        className="h-10 text-xs sm:text-sm bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div>
                   <label className="text-sm font-black text-slate-800 block mb-1.5">
@@ -387,24 +435,26 @@ export default function LoginPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="text-sm font-black text-slate-800 block mb-1.5">
-                    Target Course / Batch
-                  </label>
-                  <select
-                    value={regCourse}
-                    onChange={(e) => setRegCourse(e.target.value)}
-                    className="w-full text-base font-medium border-2 border-slate-300 rounded-xl p-3 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="Class 11 Science (PCM)">Class 11 Science (PCM)</option>
-                    <option value="Class 12 Science (PCM)">Class 12 Science (PCM)</option>
-                    <option value="Class 10 CBSE Board">Class 10 CBSE Board</option>
-                    <option value="JEE / NEET Foundation">JEE / NEET Foundation</option>
-                    <option value="Commerce & Accounts">Commerce & Accounts</option>
-                  </select>
-                </div>
+                {regRole === "student" && (
+                  <div>
+                    <label className="text-sm font-black text-slate-800 block mb-1.5">
+                      Target Course / Batch
+                    </label>
+                    <select
+                      value={regCourse}
+                      onChange={(e) => setRegCourse(e.target.value)}
+                      className="w-full text-base font-medium border-2 border-slate-300 rounded-xl p-3 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="Class 11 Science (PCM)">Class 11 Science (PCM)</option>
+                      <option value="Class 12 Science (PCM)">Class 12 Science (PCM)</option>
+                      <option value="Class 10 CBSE Board">Class 10 CBSE Board</option>
+                      <option value="JEE / NEET Foundation">JEE / NEET Foundation</option>
+                      <option value="Commerce & Accounts">Commerce & Accounts</option>
+                    </select>
+                  </div>
+                )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-sm font-black text-slate-800 block mb-1.5">
                       Password *
@@ -436,57 +486,22 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-13 text-base font-black shadow-md shadow-indigo-200 gap-2 mt-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl"
+                  className="w-full h-13 text-base font-black shadow-md shadow-indigo-200 gap-2 mt-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl whitespace-nowrap"
                 >
                   {loading ? (
                     <>
-                      <span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                      Creating Account...
+                      <span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+                      <span>Creating Account...</span>
                     </>
                   ) : (
                     <>
-                      Create Account & Sign In <ArrowRight className="h-5 w-5" />
+                      <span>Create Account &amp; Sign In</span>
+                      <ArrowRight className="h-5 w-5 shrink-0" />
                     </>
                   )}
                 </Button>
               </form>
             )}
-
-            {/* Quick Demo Credentials Switcher for Instant Testing */}
-            <div className="mt-6 pt-5 border-t border-slate-100">
-              <p className="text-xs font-black text-slate-500 uppercase tracking-wider mb-2.5 text-center">
-                Instant 1-Click Access
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("login");
-                    setDemoCredentials("ADM0001", "admin123");
-                  }}
-                  className="p-3.5 rounded-2xl border-2 border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 transition-colors text-left"
-                >
-                  <div className="flex items-center gap-2 text-indigo-700 font-black text-sm">
-                    <Building2 className="h-4 w-4" /> Admin Account
-                  </div>
-                  <div className="text-xs text-slate-700 font-mono font-bold mt-1">ADM0001 • admin123</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("login");
-                    setDemoCredentials("STU0001", "student123");
-                  }}
-                  className="p-3.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 transition-colors text-left"
-                >
-                  <div className="flex items-center gap-2 text-emerald-700 font-black text-sm">
-                    <GraduationCap className="h-4 w-4" /> Student Account
-                  </div>
-                  <div className="text-xs text-slate-700 font-mono font-bold mt-1">STU0001 • student123</div>
-                </button>
-              </div>
-            </div>
           </CardContent>
 
           <CardFooter className="justify-center border-t border-slate-100 py-3.5 bg-slate-50/50">

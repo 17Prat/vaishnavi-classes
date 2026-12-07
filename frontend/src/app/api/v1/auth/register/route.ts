@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
-import { hashPassword, signSessionToken } from "@/lib/auth-server";
+import { hashPassword, signSessionToken, verifyPassword } from "@/lib/auth-server";
 
 export async function POST(req: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -12,8 +12,9 @@ export async function POST(req: NextRequest) {
     const phone = String(body.phone || "").trim();
     const email = body.email ? String(body.email).trim() : null;
     const password = String(body.password || "");
-    // Self-registration only permits student or staff (never admin)
-    const role = body.role === "staff" ? "staff" : "student";
+    const requestedRole = String(body.role || "student").toLowerCase();
+    const role: "student" | "staff" | "admin" =
+      requestedRole === "admin" ? "admin" : requestedRole === "staff" ? "staff" : "student";
 
     if (!fullName || !phone || password.length < 6) {
       return NextResponse.json(
@@ -23,20 +24,60 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = getSupabaseAdmin();
-    const prefix = role === "staff" ? "STF" : "STU";
-    const { count } = await supabase
-      .from("users")
-      .select("id", { count: "exact", head: true })
-      .eq("role", role);
+    let instituteId = "inst-vaishnavi-01";
 
-    const nextNum = (count || 0) + 1;
-    const loginId = `${prefix}${String(nextNum).padStart(4, "0")}`;
+    // Creating an Admin account requires verification of an existing active Admin
+    if (role === "admin") {
+      const authLoginId = String(body.admin_auth_login_id || "").trim().toUpperCase();
+      const authPwd = String(body.admin_auth_password || "");
+      if (!authLoginId || !authPwd) {
+        return NextResponse.json(
+          { detail: "Existing Admin Login ID & Password are required to create a new Admin account." },
+          { status: 403 }
+        );
+      }
+
+      const { data: existingAdmin } = await supabase
+        .from("users")
+        .select("id, institute_id, role, hashed_password, is_active")
+        .ilike("login_id", authLoginId)
+        .eq("role", "admin")
+        .maybeSingle();
+
+      if (
+        !existingAdmin ||
+        !existingAdmin.is_active ||
+        !verifyPassword(authPwd, existingAdmin.hashed_password || "")
+      ) {
+        return NextResponse.json(
+          { detail: "Invalid existing Admin authorization credentials. Admin account creation denied." },
+          { status: 403 }
+        );
+      }
+      instituteId = existingAdmin.institute_id || instituteId;
+    }
+
+    const prefix = role === "admin" ? "ADM" : role === "staff" ? "STF" : "STU";
+    const { data: existingIds } = await supabase
+      .from("users")
+      .select("login_id")
+      .ilike("login_id", `${prefix}%`);
+
+    let maxNum = 0;
+    for (const row of existingIds || []) {
+      const match = String(row.login_id || "").match(/(\d+)$/);
+      if (match) {
+        const n = parseInt(match[1], 10);
+        if (n > maxNum) maxNum = n;
+      }
+    }
+    const loginId = `${prefix}${String(maxNum + 1).padStart(4, "0")}`;
     const hashedPassword = hashPassword(password);
 
     const { data: user, error: userErr } = await supabase
       .from("users")
       .insert({
-        institute_id: "inst-vaishnavi-01",
+        institute_id: instituteId,
         login_id: loginId,
         hashed_password: hashedPassword,
         role,
@@ -68,7 +109,7 @@ export async function POST(req: NextRequest) {
         .select()
         .single();
       studentProfileId = prof?.id || null;
-    } else {
+    } else if (role === "staff") {
       const { data: stProf } = await supabase
         .from("staff_profiles")
         .insert({
@@ -102,6 +143,17 @@ export async function POST(req: NextRequest) {
       exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
 
+    const permissions =
+      role === "admin"
+        ? {
+            can_collect_fees: true,
+            can_verify_upi: true,
+            can_send_reminders: true,
+            can_view_reports: true,
+            can_manage_students: true,
+          }
+        : {};
+
     return NextResponse.json(
       {
         access_token: token,
@@ -116,7 +168,7 @@ export async function POST(req: NextRequest) {
           phone: user.phone,
           is_active: user.is_active,
           must_change_password: false,
-          permissions: {},
+          permissions,
           student_profile_id: studentProfileId,
           staff_profile_id: staffProfileId,
           institute_name: "Vaishnavi Classes",

@@ -17,6 +17,8 @@ interface AuthContextType {
     role?: string;
     password: string;
     course_interest?: string;
+    admin_auth_login_id?: string;
+    admin_auth_password?: string;
   }) => Promise<User>;
   forgotPassword: (
     loginIdOrPhone: string,
@@ -104,6 +106,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role?: string;
     password: string;
     course_interest?: string;
+    admin_auth_login_id?: string;
+    admin_auth_password?: string;
   }): Promise<User> => {
     const res = await apiFetch("/auth/register", {
       method: "POST",

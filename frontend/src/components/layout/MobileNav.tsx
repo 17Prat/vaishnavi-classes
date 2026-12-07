@@ -153,9 +153,9 @@ export function MobileNav() {
         </div>
       )}
 
-      {/* Fixed Bottom Mobile Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-lg">
-        <div className="flex items-center justify-around">
+      {/* Sticky Top Mobile Portal Bar (below Header, away from bottom-right Netlify badge) */}
+      <nav className="lg:hidden sticky top-16 sm:top-20 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-2 py-1.5 shadow-2xs">
+        <div className="grid grid-cols-5 gap-1 items-center">
           {nav.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -164,22 +164,22 @@ export function MobileNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center py-1.5 px-2.5 rounded-xl text-[11px] font-semibold transition-colors min-w-[56px]",
-                  isActive ? "text-indigo-600 font-bold bg-indigo-50/70" : "text-slate-600 hover:text-slate-900"
+                  "flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-colors min-w-0",
+                  isActive ? "text-indigo-600 font-bold bg-indigo-50/80" : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                <Icon className={cn("h-5 w-5 mb-0.5", isActive ? "text-indigo-600 stroke-[2.5]" : "text-slate-500")} />
-                <span className="truncate">{item.label}</span>
+                <Icon className={cn("h-4 w-4 mb-0.5 shrink-0", isActive ? "text-indigo-600 stroke-[2.5]" : "text-slate-500")} />
+                <span className="truncate w-full text-center">{item.label}</span>
               </Link>
             );
           })}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="flex flex-col items-center py-1.5 px-2.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:text-slate-900 min-w-[56px]"
+            className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-semibold text-slate-600 hover:text-slate-900 min-w-0"
           >
-            <Menu className="h-5 w-5 mb-0.5 text-slate-500" />
-            <span>Menu</span>
+            <Menu className="h-4 w-4 mb-0.5 shrink-0 text-slate-500" />
+            <span className="truncate w-full text-center">Menu</span>
           </button>
         </div>
       </nav>

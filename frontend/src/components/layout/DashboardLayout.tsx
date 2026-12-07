@@ -55,11 +55,11 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
       <Sidebar />
       <div className="lg:pl-72 flex flex-col min-h-screen">
         <Header />
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 pb-24 lg:pb-8 w-full max-w-[1600px] mx-auto overflow-x-hidden">
+        <MobileNav />
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 pb-20 lg:pb-8 w-full max-w-[1600px] mx-auto overflow-x-hidden">
           {children}
         </main>
       </div>
-      <MobileNav />
     </div>
   );
 }
