@@ -17,6 +17,8 @@ interface AuthContextType {
     role?: string;
     password: string;
     course_interest?: string;
+    batch_id?: string;
+    academy_track?: string;
     admin_auth_login_id?: string;
     admin_auth_password?: string;
   }) => Promise<User>;
@@ -106,6 +108,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role?: string;
     password: string;
     course_interest?: string;
+    batch_id?: string;
+    academy_track?: string;
     admin_auth_login_id?: string;
     admin_auth_password?: string;
   }): Promise<User> => {

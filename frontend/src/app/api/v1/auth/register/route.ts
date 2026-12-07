@@ -96,6 +96,51 @@ export async function POST(req: NextRequest) {
         .select()
         .single();
       studentProfileId = prof?.id || null;
+
+      // Auto-enroll into selected batch (or matching batch by course_interest) if present
+      if (studentProfileId) {
+        let targetBatchId: string | null = body.batch_id || null;
+        if (!targetBatchId && body.course_interest) {
+          const { data: matchedBatch } = await supabase
+            .from("batches")
+            .select("id")
+            .ilike("name", `%${String(body.course_interest).trim()}%`)
+            .limit(1)
+            .maybeSingle();
+          targetBatchId = matchedBatch?.id || null;
+        }
+        if (targetBatchId) {
+          let { data: ay } = await supabase
+            .from("academic_years")
+            .select("id")
+            .eq("is_current", true)
+            .limit(1)
+            .maybeSingle();
+          if (!ay) {
+            const { data: createdAy } = await supabase
+              .from("academic_years")
+              .insert({
+                institute_id: user.institute_id,
+                name: "2026-2027",
+                start_date: "2026-04-01",
+                end_date: "2027-03-31",
+                is_current: true,
+              })
+              .select()
+              .single();
+            ay = createdAy;
+          }
+          if (ay) {
+            await supabase.from("enrollments").insert({
+              student_id: studentProfileId,
+              batch_id: targetBatchId,
+              academic_year_id: ay.id,
+              roll_number: loginId.replace("STU", "R-"),
+              status: "active",
+            });
+          }
+        }
+      }
     } else if (role === "staff") {
       const { data: stProf } = await supabase
         .from("staff_profiles")

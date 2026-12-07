@@ -24,6 +24,7 @@ import {
 export default function StudentDashboardPage() {
   const { user } = useAuth();
   const [ledger, setLedger] = useState<FeeLedger | null>(null);
+  const [studentMeta, setStudentMeta] = useState<any>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,14 +34,18 @@ export default function StudentDashboardPage() {
 
     const loadData = async () => {
       try {
-        const [led, pays, recs] = await Promise.all([
+        const [led, pays, recs, studs] = await Promise.all([
           apiFetch(`/students/${user.student_profile_id}/ledger`),
           apiFetch("/payments"),
           apiFetch("/receipts"),
+          apiFetch("/students").catch(() => []),
         ]);
         setLedger(led);
         setPayments(Array.isArray(pays) ? pays.slice(0, 4) : []);
         setReceipts(Array.isArray(recs) ? recs.slice(0, 3) : []);
+        if (Array.isArray(studs) && studs.length > 0) {
+          setStudentMeta(studs[0]);
+        }
       } catch {
         // Ignore
       } finally {
@@ -56,9 +61,16 @@ export default function StudentDashboardPage() {
         {/* Welcome card */}
         <div className="bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 rounded-2xl p-6 text-white shadow-lg shadow-indigo-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2.5 py-1 rounded-full text-indigo-100 inline-block mb-2">
-              Student ID: {user?.login_id}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2.5 py-1 rounded-full text-indigo-100 inline-block">
+                Student ID: {user?.login_id}
+              </span>
+              {(studentMeta?.batch_name || studentMeta?.course_name) && (
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-400/25 border border-emerald-200/40 px-2.5 py-1 rounded-full text-emerald-100 inline-block">
+                  {studentMeta.batch_name || studentMeta.course_name}
+                </span>
+              )}
+            </div>
             <h2 className="text-xl sm:text-2xl font-bold">Welcome back, {user?.full_name}!</h2>
             <p className="text-xs text-indigo-100 mt-1">
               Track your tuition schedule, verified payments, and downloadable PDF receipts.

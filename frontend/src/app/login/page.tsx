@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -38,12 +38,52 @@ export default function LoginPage() {
   const [regPhone, setRegPhone] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regRole, setRegRole] = useState<"student" | "staff" | "admin">("student");
-  const [regCourse, setRegCourse] = useState("Class 11 Science (PCM)");
+  const [academyTrack, setAcademyTrack] = useState<"private" | "pharma">("private");
+  const [regCourse, setRegCourse] = useState("Class 11th & 12th Science");
+  const [regBatchId, setRegBatchId] = useState("");
+  const [liveBatches, setLiveBatches] = useState<any[]>([]);
+  const [liveCourses, setLiveCourses] = useState<any[]>([]);
   const [regPassword, setRegPassword] = useState("");
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [adminAuthLoginId, setAdminAuthLoginId] = useState("");
   const [adminAuthPassword, setAdminAuthPassword] = useState("");
   const [regSuccess, setRegSuccess] = useState<any>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const tab = sp.get("tab");
+      const acad = sp.get("academy");
+      const course = sp.get("course");
+      const batchId = sp.get("batch_id");
+      if (tab === "register") setActiveTab("register");
+      if (acad === "pharma") {
+        setAcademyTrack("pharma");
+        if (!course) setRegCourse("Vaishnavi Pharma Academy — Pharma Admission");
+      } else if (acad === "private") {
+        setAcademyTrack("private");
+      }
+      if (course) {
+        setRegCourse(course);
+        if (course.toLowerCase().includes("pharma")) setAcademyTrack("pharma");
+      }
+      if (batchId) setRegBatchId(batchId);
+    }
+
+    fetch("/api/v1/academic/batches")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => {
+        if (Array.isArray(d)) setLiveBatches(d);
+      })
+      .catch(() => {});
+
+    fetch("/api/v1/academic/courses")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => {
+        if (Array.isArray(d)) setLiveCourses(d);
+      })
+      .catch(() => {});
+  }, []);
 
   // Forgot password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -96,6 +136,11 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
+      const matchedBatch =
+        regBatchId ||
+        liveBatches.find((b: any) => String(b.name || "").toLowerCase() === regCourse.toLowerCase())?.id ||
+        undefined;
+
       const u = await registerUser({
         full_name: regFullName,
         phone: regPhone,
@@ -103,6 +148,8 @@ export default function LoginPage() {
         role: regRole,
         password: regPassword,
         course_interest: regCourse,
+        academy_track: academyTrack,
+        ...(matchedBatch ? { batch_id: matchedBatch } : {}),
         ...(regRole === "admin"
           ? {
               admin_auth_login_id: adminAuthLoginId.trim().toUpperCase(),
@@ -436,21 +483,150 @@ export default function LoginPage() {
                 </div>
 
                 {regRole === "student" && (
-                  <div>
-                    <label className="text-sm font-black text-slate-800 block mb-1.5">
-                      Target Course / Batch
-                    </label>
-                    <select
-                      value={regCourse}
-                      onChange={(e) => setRegCourse(e.target.value)}
-                      className="w-full text-base font-medium border-2 border-slate-300 rounded-xl p-3 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      <option value="Class 11 Science (PCM)">Class 11 Science (PCM)</option>
-                      <option value="Class 12 Science (PCM)">Class 12 Science (PCM)</option>
-                      <option value="Class 10 CBSE Board">Class 10 CBSE Board</option>
-                      <option value="JEE / NEET Foundation">JEE / NEET Foundation</option>
-                      <option value="Commerce & Accounts">Commerce & Accounts</option>
-                    </select>
+                  <div className="space-y-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div>
+                      <label className="text-xs sm:text-sm font-black text-slate-800 block mb-2">
+                        Select Academy / Admission Type *
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAcademyTrack("private");
+                            setRegBatchId("");
+                            setRegCourse("Class 11th & 12th Science");
+                          }}
+                          className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                            academyTrack === "private"
+                              ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <p className="text-xs sm:text-sm font-black">Private Class Admission</p>
+                          <p className="text-[11px] text-slate-600 font-medium mt-0.5">
+                            Vaishnavi Classes (8th–12th Science / Commerce)
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAcademyTrack("pharma");
+                            setRegBatchId("");
+                            setRegCourse("Vaishnavi Pharma Academy — Pharma Admission");
+                          }}
+                          className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                            academyTrack === "pharma"
+                              ? "border-teal-600 bg-teal-50 text-teal-900"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <p className="text-xs sm:text-sm font-black">Vaishnavi Pharma Academy</p>
+                          <p className="text-[11px] text-slate-600 font-medium mt-0.5">
+                            Pharma Admission &amp; Private Class Admission
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+
+                    {academyTrack === "pharma" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {[
+                          "Vaishnavi Pharma Academy — Pharma Admission",
+                          "Vaishnavi Pharma Academy — Private Class Admission",
+                        ].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              setRegCourse(opt);
+                              const match = liveBatches.find((b: any) => b.name === opt);
+                              setRegBatchId(match?.id || "");
+                            }}
+                            className={`px-3 py-2 rounded-xl border text-xs font-black text-left transition-all cursor-pointer ${
+                              regCourse === opt
+                                ? "bg-teal-700 text-white border-teal-700"
+                                : "bg-white text-teal-900 border-teal-200 hover:bg-teal-50"
+                            }`}
+                          >
+                            {opt.replace("Vaishnavi Pharma Academy — ", "")}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="text-xs sm:text-sm font-black text-slate-800 block mb-1.5">
+                        Select Course / Batch *
+                      </label>
+                      <select
+                        value={regCourse}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setRegCourse(val);
+                          const match = liveBatches.find((b: any) => b.name === val);
+                          setRegBatchId(match?.id || "");
+                          if (val.toLowerCase().includes("pharma")) {
+                            setAcademyTrack("pharma");
+                          }
+                        }}
+                        className="w-full text-sm sm:text-base font-semibold border-2 border-slate-300 rounded-xl p-2.5 sm:p-3 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {academyTrack === "pharma" ? (
+                          <>
+                            <option value="Vaishnavi Pharma Academy — Pharma Admission">
+                              Vaishnavi Pharma Academy — Pharma Admission
+                            </option>
+                            <option value="Vaishnavi Pharma Academy — Private Class Admission">
+                              Vaishnavi Pharma Academy — Private Class Admission
+                            </option>
+                            {liveBatches
+                              .filter(
+                                (b: any) =>
+                                  String(b.name || b.course_name || "").toLowerCase().includes("pharma") &&
+                                  ![
+                                    "Vaishnavi Pharma Academy — Pharma Admission",
+                                    "Vaishnavi Pharma Academy — Private Class Admission",
+                                  ].includes(b.name)
+                              )
+                              .map((b: any) => (
+                                <option key={b.id} value={b.name}>
+                                  {b.name}
+                                </option>
+                              ))}
+                          </>
+                        ) : (
+                          <>
+                            <option value="Class 8th to 10th (Secondary)">Class 8th to 10th (Secondary)</option>
+                            <option value="Class 11th & 12th Science">Class 11th &amp; 12th Science</option>
+                            <option value="Class 11th & 12th Commerce">Class 11th &amp; 12th Commerce</option>
+                            <option value="Revision & Test Series Batch">Revision &amp; Test Series Batch</option>
+                            {liveCourses
+                              .filter(
+                                (c: any) =>
+                                  !String(c.name || "").toLowerCase().includes("pharma") &&
+                                  ![
+                                    "Class 8th to 10th (Secondary)",
+                                    "Class 11th & 12th Science",
+                                    "Class 11th & 12th Commerce",
+                                    "Revision & Test Series Batch",
+                                  ].includes(c.name)
+                              )
+                              .map((c: any) => (
+                                <option key={c.id} value={c.name}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            {liveBatches
+                              .filter((b: any) => !String(b.name || b.course_name || "").toLowerCase().includes("pharma"))
+                              .map((b: any) => (
+                                <option key={b.id} value={b.name}>
+                                  {b.name}
+                                </option>
+                              ))}
+                          </>
+                        )}
+                      </select>
+                    </div>
                   </div>
                 )}
 

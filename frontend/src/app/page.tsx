@@ -60,6 +60,8 @@ export default function LandingPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [highlightForm, setHighlightForm] = useState(false);
   const [adminBatches, setAdminBatches] = useState<any[]>([]);
+  const [adminCourses, setAdminCourses] = useState<any[]>([]);
+  const [activeAcademyFilter, setActiveAcademyFilter] = useState<"all" | "private" | "pharma">("all");
 
   useEffect(() => {
     fetch("/api/v1/academic/batches")
@@ -70,7 +72,35 @@ export default function LandingPage() {
         }
       })
       .catch(() => {});
+
+    fetch("/api/v1/academic/courses")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setAdminCourses(data);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const pharmaCourses = [
+    {
+      title: "Vaishnavi Pharma Academy — Pharma Admission",
+      board: "D.Pharm / B.Pharm / GPAT",
+      desc: "Complete pharmacy coaching, D.Pharm & B.Pharm subject guidance, GPAT/NIPER preparation, and direct Pharma Admission support.",
+      badge: "Pharma Admission",
+      color: "border-teal-500/30 bg-teal-50/50 hover:border-teal-500/60",
+      accent: "text-teal-800",
+    },
+    {
+      title: "Vaishnavi Pharma Academy — Private Class Admission",
+      board: "1-on-1 & Small Group Pharma Tuition",
+      desc: "Dedicated private class coaching for Pharmacology, Pharmaceutics, Pharmaceutical Chemistry, and exam clearance.",
+      badge: "Private Class Admission",
+      color: "border-cyan-500/30 bg-cyan-50/50 hover:border-cyan-500/60",
+      accent: "text-cyan-800",
+    },
+  ];
 
   const courses = [
     {
@@ -431,50 +461,211 @@ export default function LandingPage() {
       {/* Courses Section */}
       <section id="courses" className="py-16 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className="text-center max-w-3xl mx-auto mb-10">
             <span className="text-sm font-black uppercase tracking-wider text-indigo-700 bg-indigo-50 px-4 py-1.5 rounded-full border border-indigo-200">
               Academic Programs
             </span>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900 mt-4 tracking-tight">
-              Coaching Programs Tailored for High Performance
+              Vaishnavi Classes &amp; Vaishnavi Pharma Academy
             </h2>
             <p className="text-base sm:text-lg text-slate-600 mt-2.5 font-medium">
-              Comprehensive curriculum coverage, structured doubt clearing, and regular assessments.
+              Choose between Private Coaching Classes (8th–12th Science &amp; Commerce) or Vaishnavi Pharma Academy admissions.
             </p>
+
+            {/* Interactive Academy Filter Tabs */}
+            <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setActiveAcademyFilter("all")}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                  activeAcademyFilter === "all"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-700 hover:text-slate-900"
+                }`}
+              >
+                All Programs
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAcademyFilter("private")}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                  activeAcademyFilter === "private"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-slate-700 hover:text-indigo-700"
+                }`}
+              >
+                Private Classes
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAcademyFilter("pharma")}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                  activeAcademyFilter === "pharma"
+                    ? "bg-teal-600 text-white shadow-xs"
+                    : "text-slate-700 hover:text-teal-700"
+                }`}
+              >
+                Vaishnavi Pharma Academy
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {courses.map((course, idx) => (
-              <div
-                key={idx}
-                className={`rounded-3xl p-5 sm:p-6 border-2 ${course.color} transition-all duration-200 hover:shadow-xl flex flex-col justify-between group bg-white`}
-              >
+          {/* Vaishnavi Pharma Academy Highlight Track */}
+          {(activeAcademyFilter === "all" || activeAcademyFilter === "pharma") && (
+            <div className="mb-10 rounded-3xl border-2 border-teal-200 bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/60 p-5 sm:p-8 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
                 <div>
-                  <span className="text-xs font-black uppercase px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
-                    {course.board}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-teal-800 bg-teal-100 px-3 py-1 rounded-full border border-teal-200">
+                    Pharmacy Coaching &amp; Admissions
                   </span>
-                  <h3 className="font-black text-slate-900 text-xl mt-4 group-hover:text-indigo-600 transition-colors">
-                    {course.title}
+                  <h3 className="text-2xl font-black text-slate-900 mt-2">
+                    Vaishnavi Pharma Academy
                   </h3>
-                  <p className="text-sm sm:text-base text-slate-700 leading-relaxed mt-3 font-medium">
-                    {course.desc}
+                  <p className="text-sm text-slate-600 font-medium mt-0.5">
+                    Select Pharma Admission or Private Class Admission to enquire or register directly.
                   </p>
                 </div>
-                <div className="mt-8 pt-5 border-t border-slate-200/80 flex items-center justify-between">
-                  <span className={`text-xs sm:text-sm font-black ${course.accent} bg-white px-3 py-1 rounded-lg border border-slate-200/70 shadow-2xs`}>
-                    {course.badge}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectCourse(course.title)}
-                    className="text-sm font-black text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Enquire →
-                  </button>
-                </div>
+                <Link
+                  href="/login?tab=register&academy=pharma"
+                  className="inline-flex items-center justify-center gap-2 bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black px-4 py-2.5 rounded-xl shadow-xs whitespace-nowrap"
+                >
+                  Register for Pharma →
+                </Link>
               </div>
-            ))}
-          </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                {pharmaCourses.map((pc, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-2xl p-5 sm:p-6 border-2 ${pc.color} bg-white flex flex-col justify-between transition-all hover:shadow-lg`}
+                  >
+                    <div>
+                      <span className="text-xs font-black uppercase px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                        {pc.board}
+                      </span>
+                      <h4 className="font-black text-slate-900 text-lg sm:text-xl mt-3.5">
+                        {pc.title}
+                      </h4>
+                      <p className="text-sm text-slate-700 leading-relaxed mt-2 font-medium">
+                        {pc.desc}
+                      </p>
+                    </div>
+                    <div className="mt-6 pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCourse(pc.title)}
+                        className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-black px-3.5 py-2 rounded-xl cursor-pointer transition-colors"
+                      >
+                        Apply Admission →
+                      </button>
+                      <Link
+                        href={`/login?tab=register&academy=pharma&course=${encodeURIComponent(pc.title)}`}
+                        className="text-xs sm:text-sm font-black text-teal-800 hover:underline"
+                      >
+                        Student Register →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Private Coaching Classes Grid */}
+          {(activeAcademyFilter === "all" || activeAcademyFilter === "private") && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {courses.map((course, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-3xl p-5 sm:p-6 border-2 ${course.color} transition-all duration-200 hover:shadow-xl flex flex-col justify-between group bg-white`}
+                >
+                  <div>
+                    <span className="text-xs font-black uppercase px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                      {course.board}
+                    </span>
+                    <h3 className="font-black text-slate-900 text-xl mt-4 group-hover:text-indigo-600 transition-colors">
+                      {course.title}
+                    </h3>
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed mt-3 font-medium">
+                      {course.desc}
+                    </p>
+                  </div>
+                  <div className="mt-8 pt-5 border-t border-slate-200/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-xs font-black ${course.accent} bg-white px-2.5 py-1 rounded-lg border border-slate-200/70 shadow-2xs`}>
+                        {course.badge}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCourse(course.title)}
+                        className="text-sm font-black text-indigo-700 hover:text-indigo-900 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        Enquire →
+                      </button>
+                    </div>
+                    <Link
+                      href={`/login?tab=register&academy=private&course=${encodeURIComponent(course.title)}`}
+                      className="block text-center w-full py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-xs font-bold text-slate-800 hover:text-indigo-700 transition-colors"
+                    >
+                      Register Student for This Course →
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Extra Admin-Added Courses / Batches */}
+          {adminCourses.filter(
+            (c: any) =>
+              ![
+                "Class 8th to 10th (Secondary)",
+                "Class 11th & 12th Science",
+                "Class 11th & 12th Commerce",
+                "Revision & Test Series Batch",
+                "Vaishnavi Pharma Academy",
+              ].includes(c.name)
+          ).length > 0 && (
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {adminCourses
+                .filter(
+                  (c: any) =>
+                    ![
+                      "Class 8th to 10th (Secondary)",
+                      "Class 11th & 12th Science",
+                      "Class 11th & 12th Commerce",
+                      "Revision & Test Series Batch",
+                      "Vaishnavi Pharma Academy",
+                    ].includes(c.name)
+                )
+                .map((c: any) => (
+                  <div key={c.id} className="rounded-2xl p-5 border border-slate-200 bg-slate-50 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">
+                        {c.code || "COURSE"}
+                      </span>
+                      <h4 className="font-black text-slate-900 text-lg mt-2">{c.name}</h4>
+                      {c.description && <p className="text-xs text-slate-600 mt-1">{c.description}</p>}
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCourse(c.name)}
+                        className="text-xs font-black text-indigo-700 hover:underline cursor-pointer"
+                      >
+                        Enquire →
+                      </button>
+                      <Link
+                        href={`/login?tab=register&course=${encodeURIComponent(c.name)}`}
+                        className="text-xs font-black text-slate-800 hover:text-indigo-700"
+                      >
+                        Register →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -696,13 +887,23 @@ export default function LandingPage() {
                         <option value="Class 11th & 12th Commerce">Class 11th &amp; 12th Commerce</option>
                         <option value="Class 8th to 10th (Secondary)">Class 8th to 10th (Secondary)</option>
                         <option value="Revision & Test Series Batch">Revision &amp; Test Series Batch</option>
+                        <option value="Vaishnavi Pharma Academy — Pharma Admission">Vaishnavi Pharma Academy — Pharma Admission</option>
+                        <option value="Vaishnavi Pharma Academy — Private Class Admission">Vaishnavi Pharma Academy — Private Class Admission</option>
                         <option value="Fee Plan & Admission Inquiries">Fee Plan &amp; Admission Inquiries</option>
                         <option value="General Information">General Information</option>
-                        {adminBatches.map((b: any) => (
-                          <option key={b.id} value={b.name}>
-                            {b.name}{b.subject ? ` (${b.subject})` : ""}
-                          </option>
-                        ))}
+                        {adminBatches
+                          .filter(
+                            (b: any) =>
+                              ![
+                                "Vaishnavi Pharma Academy — Pharma Admission",
+                                "Vaishnavi Pharma Academy — Private Class Admission",
+                              ].includes(b.name)
+                          )
+                          .map((b: any) => (
+                            <option key={b.id} value={b.name}>
+                              {b.name}{b.subject ? ` (${b.subject})` : ""}
+                            </option>
+                          ))}
                       </select>
                     </div>
                   </div>

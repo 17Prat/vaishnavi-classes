@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { requireAuth } from "@/lib/auth-server";
 
-export async function GET(req: NextRequest) {
-  const { auth, errorResponse } = await requireAuth(req);
-  if (errorResponse || !auth) return errorResponse!;
-
+export async function GET() {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
+  }
   try {
-    const { supabase, user } = auth;
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("courses")
-      .select("*")
-      .eq("institute_id", user.institute_id)
+      .select("id, institute_id, name, code, description, duration_months, created_at")
       .order("created_at", { ascending: false });
 
     if (error) return NextResponse.json({ detail: error.message }, { status: 500 });
