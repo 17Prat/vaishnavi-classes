@@ -10,17 +10,17 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const body = await req.json();
     const supabase = getSupabaseAdmin();
 
-    const { data: asgn } = await supabase
-      .from("student_fee_assignments")
-      .select("*")
+    const { data: feeRow } = await supabase
+      .from("student_fees")
+      .select("*, installments(*)")
       .eq("id", id)
       .single();
 
-    if (!asgn) {
+    if (!feeRow) {
       return NextResponse.json({ detail: "Fee assignment not found" }, { status: 404 });
     }
 
-    const baseAmt = Number(asgn.original_fee_amount || asgn.base_amount || 0);
+    const baseAmt = Number(feeRow.total_amount || 0);
     const discType = String(body.discount_type || "none").toLowerCase();
     const discVal = Number(body.discount_value || 0);
     let discAmt = 0;
@@ -31,21 +31,35 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       discAmt = Math.min(discVal, baseAmt);
     }
 
-    const netPayable = Math.max(0, baseAmt - discAmt - Number(asgn.scholarship_amount || 0));
-    const remBalance = Math.max(0, netPayable - Number(asgn.total_paid || 0));
+    const netPayable = Math.max(0, baseAmt - discAmt);
+    const paid = Number(feeRow.paid_amount || 0);
+    const remBalance = Math.max(0, netPayable - paid);
 
     await supabase
-      .from("student_fee_assignments")
+      .from("student_fees")
       .update({
-        discount_type: discType,
-        discount_value: discVal,
         discount_amount: discAmt,
-        discount_reason: body.discount_reason || asgn.discount_reason,
-        net_payable: netPayable,
-        remaining_balance: remBalance,
-        status: remBalance <= 0 && Number(asgn.total_paid || 0) > 0 ? "paid" : Number(asgn.total_paid || 0) > 0 ? "partial" : "pending",
+        final_payable: netPayable,
+        status: remBalance <= 0 && paid > 0 ? "paid" : paid > 0 ? "partial" : "pending",
       })
       .eq("id", id);
+
+    // Recalculate unpaid installments
+    const unpaid = (feeRow.installments || []).filter((i: any) => i.status !== "paid");
+    if (unpaid.length > 0) {
+      const share = Math.round((remBalance / unpaid.length) * 100) / 100;
+      for (let idx = 0; idx < unpaid.length; idx++) {
+        const inst = unpaid[idx];
+        const newAmt =
+          idx === unpaid.length - 1
+            ? Math.round((remBalance - share * (unpaid.length - 1)) * 100) / 100
+            : share;
+        await supabase
+          .from("installments")
+          .update({ amount: Number(inst.paid_amount || 0) + newAmt })
+          .eq("id", inst.id);
+      }
+    }
 
     return NextResponse.json({
       message: "Discount updated",

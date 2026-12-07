@@ -15,8 +15,7 @@ export async function POST(req: NextRequest) {
         student_id: body.student_id || "stu-prof-01",
         amount: Number(body.amount || 0),
         payment_method: "upi",
-        transaction_ref: body.transaction_ref,
-        payment_date: new Date().toISOString().slice(0, 10),
+        utr_number: body.transaction_ref,
         status: "pending_verification",
         notes: body.notes || null,
       })

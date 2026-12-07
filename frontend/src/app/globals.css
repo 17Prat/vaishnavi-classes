@@ -36,14 +36,14 @@
 
 /* Fluid Scalable Typography - Responsive across Mobile, Tablet, Desktop */
 html {
-  font-size: 15px;
+  font-size: 14px;
   -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
 }
 
 @media (min-width: 640px) {
   html {
-    font-size: 16px;
+    font-size: 15.5px;
   }
 }
 
@@ -69,7 +69,7 @@ body {
   color: #0f172a;
   background: #f8fafc;
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.55;
   overflow-x: hidden;
   max-width: 100vw;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -80,72 +80,115 @@ body {
 
 /* Global High-Legibility Typography for Tables & Ledgers */
 table {
-  font-size: 1.05rem !important; /* Minimum 19px on desktop tables */
+  font-size: 0.95rem !important;
   letter-spacing: 0.01em;
 }
 
 th {
-  font-size: 0.95rem !important; /* ~18px-19px uppercase */
-  font-weight: 900 !important;
-  color: #0f172a !important; /* Deep dark slate for maximum contrast */
+  font-size: 0.85rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
   text-transform: uppercase !important;
-  letter-spacing: 0.06em !important;
-  padding-top: 1.15rem !important;
-  padding-bottom: 1.15rem !important;
+  letter-spacing: 0.05em !important;
+  padding-top: 0.85rem !important;
+  padding-bottom: 0.85rem !important;
   background-color: #f1f5f9;
 }
 
 td {
-  font-size: 1.05rem !important; /* ~20px */
+  font-size: 0.95rem !important;
   font-weight: 500 !important;
   color: #0f172a !important;
-  padding-top: 1.15rem !important;
-  padding-bottom: 1.15rem !important;
+  padding-top: 0.85rem !important;
+  padding-bottom: 0.85rem !important;
   vertical-align: middle !important;
 }
 
-/* Micro-utility typography overrides to eliminate unreadable micro-fonts */
+@media (min-width: 768px) {
+  table {
+    font-size: 1.02rem !important;
+  }
+  th {
+    font-size: 0.9rem !important;
+    padding-top: 1.05rem !important;
+    padding-bottom: 1.05rem !important;
+  }
+  td {
+    font-size: 1.02rem !important;
+    padding-top: 1.05rem !important;
+    padding-bottom: 1.05rem !important;
+  }
+}
+
+/* Balanced readable typography overrides across phone and desktop */
 .text-\[9px\],
 .text-\[10px\],
 .text-\[11px\],
 .text-xs {
-  font-size: 0.9375rem !important; /* ~17px - 19px */
-  line-height: 1.5 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.45 !important;
 }
 
 .text-sm {
-  font-size: 1.05rem !important; /* ~19px - 21px */
-  line-height: 1.6 !important;
+  font-size: 0.95rem !important;
+  line-height: 1.5 !important;
 }
 
 .text-base {
-  font-size: 1.15rem !important; /* ~21px - 23px */
-  line-height: 1.65 !important;
+  font-size: 1.05rem !important;
+  line-height: 1.55 !important;
 }
 
 .text-lg {
-  font-size: 1.3rem !important; /* ~24px - 26px */
+  font-size: 1.2rem !important;
   line-height: 1.4 !important;
 }
 
 .text-xl {
-  font-size: 1.5rem !important; /* ~28px - 30px */
+  font-size: 1.35rem !important;
   line-height: 1.35 !important;
 }
 
 .text-2xl {
-  font-size: 1.85rem !important; /* ~34px - 37px */
-  line-height: 1.3 !important;
+  font-size: 1.6rem !important;
+  line-height: 1.28 !important;
 }
 
 .text-3xl {
-  font-size: 2.3rem !important; /* ~42px - 46px */
+  font-size: 1.95rem !important;
   line-height: 1.25 !important;
 }
 
-/* Form Controls Readability */
+@media (min-width: 768px) {
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\],
+  .text-xs {
+    font-size: 0.92rem !important;
+  }
+  .text-sm {
+    font-size: 1.02rem !important;
+  }
+  .text-base {
+    font-size: 1.12rem !important;
+  }
+  .text-lg {
+    font-size: 1.28rem !important;
+  }
+  .text-xl {
+    font-size: 1.48rem !important;
+  }
+  .text-2xl {
+    font-size: 1.8rem !important;
+  }
+  .text-3xl {
+    font-size: 2.2rem !important;
+  }
+}
+
+/* Form Controls Readability (>= 16px on mobile prevents iOS Safari auto-zoom) */
 input, select, textarea {
-  font-size: 1.05rem !important; /* Generous 19px+ text inside all inputs */
+  font-size: 1rem !important;
   font-weight: 500 !important;
 }
 

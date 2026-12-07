@@ -19,52 +19,57 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ detail: "Student not found" }, { status: 404 });
     }
 
-    const { data: asgn } = await supabase
-      .from("student_fee_assignments")
-      .select("*, fee_plans(*), installments(*)")
+    const { data: feeRow } = await supabase
+      .from("student_fees")
+      .select("*, fee_structures(*), installments(*)")
       .eq("student_id", id)
       .limit(1)
       .maybeSingle();
 
-    if (!asgn) {
+    if (!feeRow) {
       return NextResponse.json({ detail: "No fee assignment found" }, { status: 404 });
     }
 
-    const plan = asgn.fee_plans as any;
-    const installments = (asgn.installments || []).sort(
-      (a: any, b: any) => a.installment_number - b.installment_number
+    const plan = feeRow.fee_structures as any;
+    const installments = (feeRow.installments || []).sort((a: any, b: any) =>
+      String(a.due_date).localeCompare(String(b.due_date))
     );
 
+    const orig = Number(feeRow.total_amount || 0);
+    const disc = Number(feeRow.discount_amount || 0);
+    const net = Number(feeRow.final_payable || Math.max(0, orig - disc));
+    const paid = Number(feeRow.paid_amount || 0);
+
     return NextResponse.json({
-      assignment_id: asgn.id,
+      assignment_id: feeRow.id,
       student_id: student.id,
       student_name: (student.users as any)?.full_name || "Student",
       login_id: student.student_id,
       fee_plan_name: plan?.name || "Standard Fee Plan",
-      base_amount: Number(asgn.base_amount || 0),
-      original_fee_amount: Number(asgn.original_fee_amount || asgn.base_amount || 0),
-      admission_fee: Number(plan?.admission_fee || 0),
-      tuition_fee: Number(plan?.tuition_fee || 0),
-      examination_fee: Number(plan?.examination_fee || 0),
-      library_fee: Number(plan?.library_fee || 0),
-      transport_fee: Number(plan?.transport_fee || 0),
-      custom_fee: Number(plan?.custom_fee || 0),
-      discount_type: asgn.discount_type || "none",
-      discount_value: Number(asgn.discount_value || 0),
-      discount_amount: Number(asgn.discount_amount || 0),
-      discount_reason: asgn.discount_reason,
-      scholarship_amount: Number(asgn.scholarship_amount || 0),
-      net_payable: Number(asgn.net_payable || 0),
-      total_paid: Number(asgn.total_paid || 0),
-      remaining_balance: Number(asgn.remaining_balance || 0),
-      status: asgn.status || "pending",
-      installments: installments.map((inst: any) => ({
+      base_amount: orig,
+      original_fee_amount: orig,
+      admission_fee: 0,
+      tuition_fee: orig,
+      examination_fee: 0,
+      library_fee: 0,
+      transport_fee: 0,
+      custom_fee: 0,
+      discount_type: disc > 0 ? "fixed" : "none",
+      discount_value: disc,
+      discount_amount: disc,
+      discount_reason: disc > 0 ? "Applied Concession" : null,
+      scholarship_amount: 0,
+      net_payable: net,
+      total_paid: paid,
+      remaining_balance: Math.max(0, net - paid),
+      status: feeRow.status || "pending",
+      installments: installments.map((inst: any, idx: number) => ({
         id: inst.id,
-        installment_number: inst.installment_number,
+        installment_number: idx + 1,
         title: inst.title,
-        due_amount: Number(inst.due_amount || 0),
+        due_amount: Number(inst.amount || 0),
         paid_amount: Number(inst.paid_amount || 0),
-        balance_amount: Math.max(0, Number(inst.due_amount || 0) - Number(inst.paid_amount || 0)),
+        balance_amount: Math.max(0, Number(inst.amount || 0) - Number(inst.paid_amount || 0)),
         due_date: inst.due_date,
         status: inst.status,
       })),

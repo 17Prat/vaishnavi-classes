@@ -53,7 +53,7 @@ export function TabsList({
   return (
     <div
       className={cn(
-        "inline-flex h-10 items-center justify-center rounded-xl bg-slate-100 p-1 text-slate-500",
+        "inline-flex flex-wrap sm:flex-nowrap max-w-full overflow-x-auto min-h-10 items-center justify-start sm:justify-center rounded-xl bg-slate-100 p-1 gap-1 text-slate-500",
         className
       )}
     >
