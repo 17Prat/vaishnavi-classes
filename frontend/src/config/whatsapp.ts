@@ -83,3 +83,47 @@ export function openWhatsAppChat(url: string) {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 }
+
+export interface CredentialsWhatsAppData {
+  fullName: string;
+  loginId: string;
+  password?: string;
+  roleLabel?: string;
+  courseName?: string;
+  portalUrl?: string;
+}
+
+export function formatCredentialsWhatsAppMessage(data: CredentialsWhatsAppData): string {
+  const loginUrl =
+    data.portalUrl ||
+    (typeof window !== "undefined" ? `${window.location.origin}/login` : "https://vaishnavi-classes.netlify.app/login");
+
+  const lines = [
+    `*Vaishnavi Classes — Portal Login Details*`,
+    ``,
+    `Hello ${data.fullName || "Student"},`,
+    `Your portal account details are ready:`,
+    ``,
+    `*User ID / Login ID:* ${data.loginId}`,
+  ];
+  if (data.password) {
+    lines.push(`*Password:* ${data.password}`);
+  }
+  if (data.courseName) {
+    lines.push(`*Course / Batch:* ${data.courseName}`);
+  } else if (data.roleLabel) {
+    lines.push(`*Account Role:* ${data.roleLabel}`);
+  }
+  lines.push(
+    ``,
+    `Login Link: ${loginUrl}`,
+    ``,
+    `Note: Aap sign in karne ke baad Profile / Settings se apna User ID aur Password change bhi kar sakte hain.`
+  );
+  return lines.join("\n");
+}
+
+export function getCredentialsWhatsAppUrl(data: CredentialsWhatsAppData, studentPhone: string): string {
+  const cleanNumber = normalizePhoneNumber(studentPhone) || BUSINESS_WHATSAPP_NUMBER;
+  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(formatCredentialsWhatsAppMessage(data))}`;
+}

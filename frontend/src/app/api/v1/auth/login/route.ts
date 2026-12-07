@@ -26,21 +26,38 @@ export async function POST(req: NextRequest) {
 
     const supabase = getSupabaseAdmin();
 
-    // Lookup by login_id first, then fallback to phone or email
+    // Lookup by login_id (case-insensitive), then fallback to phone, email, or full_name
     let { data: user, error } = await supabase
       .from("users")
       .select("*, institutes(name)")
-      .eq("login_id", loginIdUpper)
+      .ilike("login_id", rawIdentifier)
       .maybeSingle();
 
     if (!user && rawIdentifier) {
+      const digits = rawIdentifier.replace(/\D/g, "");
+      const phoneExpr = digits.length >= 8 ? `phone.ilike.%${digits.slice(-10)}%,` : "";
       const { data: byPhoneOrEmail } = await supabase
         .from("users")
         .select("*, institutes(name)")
-        .or(`phone.ilike.%${rawIdentifier.slice(-10)}%,email.ilike.${rawIdentifier}`)
+        .or(`${phoneExpr}email.ilike.${rawIdentifier}`)
         .limit(1)
         .maybeSingle();
       user = byPhoneOrEmail;
+    }
+
+    if (!user && rawIdentifier) {
+      const { data: nameMatches } = await supabase
+        .from("users")
+        .select("*, institutes(name)")
+        .ilike("full_name", rawIdentifier)
+        .limit(5);
+
+      if (Array.isArray(nameMatches) && nameMatches.length > 0) {
+        user =
+          nameMatches.find(
+            (candidate: any) => candidate.is_active && verifyPassword(password, candidate.hashed_password)
+          ) || nameMatches[0];
+      }
     }
 
     if (error || !user) {

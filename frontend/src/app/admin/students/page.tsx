@@ -12,6 +12,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { Student, Course, Batch, FeePlan } from "@/types";
 import { RecordPaymentModal } from "@/components/payments/RecordPaymentModal";
 import { WhatsAppModal } from "@/components/reminders/WhatsAppModal";
+import { CredentialsWhatsAppModal, StudentCredentialTarget } from "@/components/students/CredentialsWhatsAppModal";
 import {
   UserPlus,
   Search,
@@ -26,7 +27,8 @@ import {
   Percent,
   CheckCircle2,
   Clock,
-  Layers
+  Layers,
+  KeyRound
 } from "lucide-react";
 
 export default function AdminStudentsPage() {
@@ -42,11 +44,14 @@ export default function AdminStudentsPage() {
 
   const [payModalStudent, setPayModalStudent] = useState<string | null>(null);
   const [waModalStudent, setWaModalStudent] = useState<Student | null>(null);
+  const [credModalStudent, setCredModalStudent] = useState<StudentCredentialTarget | null>(null);
 
   // New Student Form State
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [customLoginId, setCustomLoginId] = useState("");
+  const [customPassword, setCustomPassword] = useState("student123");
   const [guardianName, setGuardianName] = useState("");
   const [guardianPhone, setGuardianPhone] = useState("");
   const [batchId, setBatchId] = useState("");
@@ -119,12 +124,14 @@ export default function AdminStudentsPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      await apiFetch("/students", {
+      const created = await apiFetch("/students", {
         method: "POST",
         body: JSON.stringify({
           full_name: fullName,
           phone,
           email,
+          custom_login_id: customLoginId.trim() || undefined,
+          custom_password: customPassword.trim() || "student123",
           guardian_name: guardianName,
           guardian_phone: guardianPhone,
           batch_id: batchId || undefined,
@@ -136,10 +143,13 @@ export default function AdminStudentsPage() {
           discount_reason: computedDiscountAmount > 0 ? effectiveDiscountReason : undefined,
         }),
       });
+      const assignedBatchName = batches.find((b) => b.id === batchId)?.name;
       setShowAddModal(false);
       setFullName("");
       setPhone("");
       setEmail("");
+      setCustomLoginId("");
+      setCustomPassword("student123");
       setGuardianName("");
       setGuardianPhone("");
       setBatchId("");
@@ -150,6 +160,17 @@ export default function AdminStudentsPage() {
       setCustomReason("");
       setCustomOriginalFee("");
       loadData();
+      if (created?.id) {
+        setCredModalStudent({
+          id: created.id,
+          full_name: created.full_name || fullName,
+          login_id: created.login_id || created.student_id,
+          phone: created.phone || phone || guardianPhone,
+          guardian_phone: created.guardian_phone || guardianPhone,
+          batch_name: assignedBatchName,
+          initial_password: created.initial_password || customPassword.trim() || "student123",
+        });
+      }
     } catch (err: any) {
       alert("Failed to enroll student: " + (err.message || "Unknown error"));
     } finally {
@@ -360,6 +381,14 @@ export default function AdminStudentsPage() {
                           >
                             <BellRing className="h-3.5 w-3.5" /> WhatsApp
                           </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setCredModalStudent(s)}
+                            className="h-8 px-2.5 text-xs font-semibold text-purple-700 border-purple-200 hover:bg-purple-50 gap-1"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" /> ID / Pass
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -402,6 +431,30 @@ export default function AdminStudentsPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="h-10 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-bold text-slate-800 block mb-1">
+                Custom User ID / Login ID <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <Input
+                placeholder="Auto-generated if blank (e.g. STU0002)"
+                value={customLoginId}
+                onChange={(e) => setCustomLoginId(e.target.value)}
+                className="h-10 text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-800 block mb-1">Portal Password *</label>
+              <Input
+                placeholder="Default: student123"
+                value={customPassword}
+                onChange={(e) => setCustomPassword(e.target.value)}
+                required
+                className="h-10 text-xs font-mono"
               />
             </div>
           </div>
@@ -821,6 +874,14 @@ export default function AdminStudentsPage() {
           phone={waModalStudent.guardian_phone || waModalStudent.phone || ""}
         />
       )}
+
+      {/* Credentials & WhatsApp Delivery Modal */}
+      <CredentialsWhatsAppModal
+        open={!!credModalStudent}
+        onOpenChange={(op) => !op && setCredModalStudent(null)}
+        student={credModalStudent}
+        onUpdated={loadData}
+      />
     </DashboardLayout>
   );
 }

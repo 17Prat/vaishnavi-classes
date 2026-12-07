@@ -58,7 +58,31 @@ export async function POST(req: NextRequest) {
     }
 
     const prefix = role === "admin" ? "ADM" : role === "staff" ? "STF" : "STU";
-    const loginId = await generateNextSequentialCode(supabase, "users", "login_id", prefix);
+    const requestedLoginId = String(body.custom_login_id || body.login_id || "").trim();
+    let loginId = "";
+
+    if (requestedLoginId) {
+      if (requestedLoginId.length < 3 || !/^[a-zA-Z0-9._@-]+$/.test(requestedLoginId)) {
+        return NextResponse.json(
+          { detail: "Custom User ID must be at least 3 characters (letters, numbers, ., _, -, @)." },
+          { status: 400 }
+        );
+      }
+      const { data: dupUser } = await supabase
+        .from("users")
+        .select("id")
+        .ilike("login_id", requestedLoginId)
+        .maybeSingle();
+      if (dupUser) {
+        return NextResponse.json(
+          { detail: `User ID "${requestedLoginId}" is already taken. Please choose another.` },
+          { status: 409 }
+        );
+      }
+      loginId = requestedLoginId;
+    } else {
+      loginId = await generateNextSequentialCode(supabase, "users", "login_id", prefix);
+    }
     const hashedPassword = hashPassword(password);
 
     const { data: user, error: userErr } = await supabase

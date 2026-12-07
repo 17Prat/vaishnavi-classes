@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { getCredentialsWhatsAppUrl, openWhatsAppChat } from "@/config/whatsapp";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +22,8 @@ import {
   BookOpen,
   CheckCircle2,
   X,
-  MessageSquare
+  MessageSquare,
+  Send
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -35,6 +37,7 @@ export default function LoginPage() {
 
   // Register form state
   const [regFullName, setRegFullName] = useState("");
+  const [regCustomLoginId, setRegCustomLoginId] = useState("");
   const [regPhone, setRegPhone] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regRole, setRegRole] = useState<"student" | "staff" | "admin">("student");
@@ -153,6 +156,7 @@ export default function LoginPage() {
         email: regEmail || undefined,
         role: regRole,
         password: regPassword,
+        ...(regCustomLoginId.trim() ? { custom_login_id: regCustomLoginId.trim() } : {}),
         course_interest: regCourse,
         academy_track: academyTrack,
         ...(matchedBatch ? { batch_id: matchedBatch } : {}),
@@ -168,11 +172,10 @@ export default function LoginPage() {
         loginId: u.login_id,
         name: u.full_name,
         role: u.role,
+        password: regPassword,
+        phone: regPhone,
+        course: regRole === "student" ? regCourse : undefined,
       });
-
-      setTimeout(() => {
-        router.push(`/${u.role}`);
-      }, 1500);
     } catch (err: any) {
       setError(err.message || "Registration failed. Please try again.");
     } finally {
@@ -288,7 +291,7 @@ export default function LoginPage() {
             </CardTitle>
             <CardDescription className="text-sm sm:text-base text-slate-600 font-medium mt-1">
               {activeTab === "login"
-                ? "Enter your assigned User ID (e.g. ADM0001, STF0001, STU0001) or mobile"
+                ? "Enter your User ID / Login ID, Mobile, Email, or Full Name"
                 : "Register for Vaishnavi Classes portal to access fee ledger and notices"}
             </CardDescription>
           </CardHeader>
@@ -301,13 +304,44 @@ export default function LoginPage() {
             )}
 
             {regSuccess && (
-              <div className="p-4 mb-5 bg-emerald-50 border-2 border-emerald-200 text-emerald-800 rounded-xl text-base font-medium flex items-start gap-3">
-                <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-black text-lg">Account created successfully!</p>
-                  <p className="mt-1 text-base">
-                    Your assigned ID is <span className="font-mono font-black text-indigo-700">{regSuccess.loginId}</span>. Redirecting to your dashboard...
-                  </p>
+              <div className="p-4 mb-5 bg-emerald-50 border-2 border-emerald-200 text-emerald-900 rounded-2xl text-sm font-medium space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-black text-base sm:text-lg">Account created successfully!</p>
+                    <p className="mt-1 text-xs sm:text-sm text-emerald-800">
+                      User ID: <span className="font-mono font-black text-indigo-700">{regSuccess.loginId}</span> • Password: <span className="font-mono font-black">{regSuccess.password}</span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      openWhatsAppChat(
+                        getCredentialsWhatsAppUrl(
+                          {
+                            fullName: regSuccess.name,
+                            loginId: regSuccess.loginId,
+                            password: regSuccess.password,
+                            courseName: regSuccess.course,
+                          },
+                          regSuccess.phone || ""
+                        )
+                      )
+                    }
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm gap-1.5 h-10"
+                  >
+                    <Send className="h-4 w-4 shrink-0" /> Send ID &amp; Password on WhatsApp
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => router.push(`/${regSuccess.role}`)}
+                    className="bg-white border-emerald-300 text-emerald-900 font-black text-xs sm:text-sm h-10"
+                  >
+                    Go to Dashboard →
+                  </Button>
                 </div>
               </div>
             )}
@@ -320,11 +354,11 @@ export default function LoginPage() {
                     User ID / Login ID
                   </label>
                   <Input
-                    placeholder="e.g. ADM0001, STF0001, STU0001"
+                    placeholder="e.g. STU0001, custom ID, mobile, or name"
                     value={loginId}
-                    onChange={(e) => setLoginId(e.target.value.toUpperCase())}
+                    onChange={(e) => setLoginId(e.target.value)}
                     required
-                    className="font-mono uppercase text-base sm:text-lg h-13"
+                    className="font-mono text-base sm:text-lg h-13"
                   />
                 </div>
 
@@ -458,6 +492,18 @@ export default function LoginPage() {
                     onChange={(e) => setRegFullName(e.target.value)}
                     required
                     className="h-12 text-base font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-black text-slate-800 block mb-1.5">
+                    Custom User ID / Login ID <span className="text-slate-400 font-normal">(Optional — auto-created if blank)</span>
+                  </label>
+                  <Input
+                    placeholder="e.g. pratham_01 or leave blank for STU0002"
+                    value={regCustomLoginId}
+                    onChange={(e) => setRegCustomLoginId(e.target.value)}
+                    className="h-12 text-base font-mono font-medium"
                   />
                 </div>
 

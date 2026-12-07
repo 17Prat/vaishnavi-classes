@@ -16,6 +16,7 @@ interface AuthContextType {
     email?: string;
     role?: string;
     password: string;
+    custom_login_id?: string;
     course_interest?: string;
     batch_id?: string;
     academy_track?: string;
@@ -26,6 +27,7 @@ interface AuthContextType {
     loginIdOrPhone: string,
     newPassword?: string
   ) => Promise<{ message: string; login_id?: string; reset: boolean }>;
+  updateSession: (newToken: string, newUser: User) => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -107,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     email?: string;
     role?: string;
     password: string;
+    custom_login_id?: string;
     course_interest?: string;
     batch_id?: string;
     academy_track?: string;
@@ -162,6 +165,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.location.href = "/login";
   };
 
+  const updateSession = (newToken: string, newUser: User) => {
+    if (newToken) {
+      safeStorage.setItem("feeflow_token", newToken);
+      safeStorage.setItem("vaishnavi_token", newToken);
+      setToken(newToken);
+    }
+    if (newUser) {
+      safeStorage.setItem("feeflow_user", JSON.stringify(newUser));
+      safeStorage.setItem("vaishnavi_user", JSON.stringify(newUser));
+      setUser(newUser);
+    }
+  };
+
   const refreshUser = async () => {
     try {
       const u = await apiFetch("/auth/me");
@@ -184,6 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         registerUser,
         forgotPassword,
+        updateSession,
         logout,
         refreshUser,
       }}

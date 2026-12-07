@@ -66,9 +66,31 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { supabase } = auth;
 
-    const studentId =
-      body.student_id || (await generateNextSequentialCode(supabase, "users", "login_id", "STU"));
-    const initialPassword = body.custom_password || body.password || "student123";
+    const requestedLoginId = String(body.custom_login_id || body.student_id || "").trim();
+    let studentId = "";
+    if (requestedLoginId) {
+      if (requestedLoginId.length < 3 || !/^[a-zA-Z0-9._@-]+$/.test(requestedLoginId)) {
+        return NextResponse.json(
+          { detail: "Custom User ID must be at least 3 characters (letters, numbers, ., _, -, @)." },
+          { status: 400 }
+        );
+      }
+      const { data: dupUser } = await supabase
+        .from("users")
+        .select("id")
+        .ilike("login_id", requestedLoginId)
+        .maybeSingle();
+      if (dupUser) {
+        return NextResponse.json(
+          { detail: `User ID "${requestedLoginId}" is already taken. Choose another.` },
+          { status: 409 }
+        );
+      }
+      studentId = requestedLoginId;
+    } else {
+      studentId = await generateNextSequentialCode(supabase, "users", "login_id", "STU");
+    }
+    const initialPassword = String(body.custom_password || body.password || "student123");
 
     const { data: user, error: userErr } = await supabase
       .from("users")
@@ -221,6 +243,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         ...profile,
+        login_id: user.login_id,
+        initial_password: initialPassword,
         full_name: user.full_name,
         email: user.email,
         phone: user.phone,

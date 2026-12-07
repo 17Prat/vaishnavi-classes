@@ -5,23 +5,45 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
-import { Student } from "@/types";
+import { Student, Batch, FeePlan } from "@/types";
 import { RecordPaymentModal } from "@/components/payments/RecordPaymentModal";
 import { WhatsAppModal } from "@/components/reminders/WhatsAppModal";
-import { Search, CreditCard, BellRing, FileText } from "lucide-react";
+import { CredentialsWhatsAppModal, StudentCredentialTarget } from "@/components/students/CredentialsWhatsAppModal";
+import { Search, CreditCard, BellRing, UserPlus, KeyRound } from "lucide-react";
 
 export default function StaffStudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
   const [search, setSearch] = useState("");
   const [payModalStudent, setPayModalStudent] = useState<string | null>(null);
   const [waModalStudent, setWaModalStudent] = useState<Student | null>(null);
+  const [credModalStudent, setCredModalStudent] = useState<StudentCredentialTarget | null>(null);
+
+  // Staff Add Student State
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [guardianPhone, setGuardianPhone] = useState("");
+  const [customLoginId, setCustomLoginId] = useState("");
+  const [customPassword, setCustomPassword] = useState("student123");
+  const [batchId, setBatchId] = useState("");
+  const [feePlanId, setFeePlanId] = useState("");
+  const [creating, setCreating] = useState(false);
 
   const loadStudents = async () => {
     try {
-      const data = await apiFetch("/students");
-      setStudents(data);
+      const [studs, bs, fps] = await Promise.all([
+        apiFetch("/students"),
+        apiFetch("/academic/batches").catch(() => []),
+        apiFetch("/fees/plans").catch(() => []),
+      ]);
+      if (Array.isArray(studs)) setStudents(studs);
+      if (Array.isArray(bs)) setBatches(bs);
+      if (Array.isArray(fps)) setFeePlans(fps);
     } catch {
       // Ignore
     }
@@ -30,6 +52,51 @@ export default function StaffStudentsPage() {
   useEffect(() => {
     loadStudents();
   }, []);
+
+  const handleCreateStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      const created = await apiFetch("/students", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: fullName,
+          phone,
+          guardian_phone: guardianPhone || phone,
+          custom_login_id: customLoginId.trim() || undefined,
+          custom_password: customPassword.trim() || "student123",
+          batch_id: batchId || undefined,
+          fee_plan_id: feePlanId || undefined,
+        }),
+      });
+      const assignedBatchName = batches.find((b) => b.id === batchId)?.name;
+      setShowAddModal(false);
+      setFullName("");
+      setPhone("");
+      setGuardianPhone("");
+      setCustomLoginId("");
+      setCustomPassword("student123");
+      setBatchId("");
+      setFeePlanId("");
+      loadStudents();
+
+      if (created?.id) {
+        setCredModalStudent({
+          id: created.id,
+          full_name: created.full_name || fullName,
+          login_id: created.login_id || created.student_id,
+          phone: created.phone || phone || guardianPhone,
+          guardian_phone: created.guardian_phone || guardianPhone,
+          batch_name: assignedBatchName,
+          initial_password: created.initial_password || customPassword.trim() || "student123",
+        });
+      }
+    } catch (err: any) {
+      alert("Failed to create student: " + (err.message || "Unknown error"));
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const filtered = (students || []).filter((s) => {
     const q = (search || "").toLowerCase();
@@ -43,11 +110,16 @@ export default function StaffStudentsPage() {
   return (
     <DashboardLayout allowedRoles={["staff"]}>
       <div className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Student Directory & Fee Search</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Quickly look up student fee balances and collect installments.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Student Directory &amp; Fee Search</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Add students, manage login credentials &amp; WhatsApp, and collect installments.
+            </p>
+          </div>
+          <Button onClick={() => setShowAddModal(true)} className="gap-2 text-xs sm:text-sm font-bold h-10 px-4">
+            <UserPlus className="h-4 w-4" /> Add Student
+          </Button>
         </div>
 
         <Card className="shadow-xs border-slate-200">
@@ -104,6 +176,14 @@ export default function StaffStudentsPage() {
                         >
                           <BellRing className="h-4 w-4 mr-1" /> Reminder
                         </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setCredModalStudent(s)}
+                          className="h-9 text-xs font-bold px-3 text-purple-700 border-purple-300 hover:bg-purple-50 rounded-xl shadow-xs"
+                        >
+                          <KeyRound className="h-4 w-4 mr-1" /> ID / Pass
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -113,6 +193,114 @@ export default function StaffStudentsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Staff Add Student Modal */}
+      <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
+        <DialogHeader>
+          <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
+            <UserPlus className="h-5 w-5 text-indigo-600" /> Add Student &amp; Generate Login
+          </DialogTitle>
+          <DialogDescription className="text-xs">
+            Create student profile with custom or auto-generated User ID &amp; Password to send on WhatsApp.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleCreateStudent} className="space-y-3 my-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">Full Name *</label>
+              <Input
+                placeholder="e.g. Rahul Sharma"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                className="h-10 text-xs"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">Student WhatsApp Mobile *</label>
+              <Input
+                placeholder="e.g. 9876543210"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                className="h-10 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">
+                Custom User ID <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <Input
+                placeholder="Auto-generated if blank"
+                value={customLoginId}
+                onChange={(e) => setCustomLoginId(e.target.value)}
+                className="h-10 text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">Password *</label>
+              <Input
+                placeholder="Default: student123"
+                value={customPassword}
+                onChange={(e) => setCustomPassword(e.target.value)}
+                required
+                className="h-10 text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">Batch</label>
+              <select
+                value={batchId}
+                onChange={(e) => setBatchId(e.target.value)}
+                className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs"
+              >
+                <option value="">Select Batch</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">Fee Plan</label>
+              <select
+                value={feePlanId}
+                onChange={(e) => setFeePlanId(e.target.value)}
+                className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs"
+              >
+                <option value="">Select Fee Plan</option>
+                {feePlans.map((fp) => (
+                  <option key={fp.id} value={fp.id}>
+                    {fp.name} (₹{Number(fp.total_amount ?? 0).toLocaleString("en-IN")})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-800 block mb-1">Guardian Phone (if different)</label>
+            <Input
+              placeholder="Optional"
+              value={guardianPhone}
+              onChange={(e) => setGuardianPhone(e.target.value)}
+              className="h-10 text-xs"
+            />
+          </div>
+
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={() => setShowAddModal(false)}>Cancel</Button>
+            <Button type="submit" disabled={creating} className="bg-indigo-600 hover:bg-indigo-700">
+              {creating ? "Creating..." : "Create Student & Get WhatsApp"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Dialog>
 
       {payModalStudent && (
         <RecordPaymentModal
@@ -133,6 +321,13 @@ export default function StaffStudentsPage() {
           phone={waModalStudent.guardian_phone || waModalStudent.phone || ""}
         />
       )}
+
+      <CredentialsWhatsAppModal
+        open={!!credModalStudent}
+        onOpenChange={(op) => !op && setCredModalStudent(null)}
+        student={credModalStudent}
+        onUpdated={loadStudents}
+      />
     </DashboardLayout>
   );
 }
