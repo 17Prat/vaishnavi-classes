@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabase";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
 export async function POST(req: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
+  }
   try {
     const body = await req.json();
     const loginId = (body.login_id || "").trim().toUpperCase();

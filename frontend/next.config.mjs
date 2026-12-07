@@ -17,19 +17,23 @@ const nextConfig = {
     return config;
   },
   async rewrites() {
-    const backendHost = (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000")
-      .replace(/\/api\/v1\/?$/, "")
-      .replace(/\/$/, "");
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backendHost}/api/:path*`,
-      },
-      {
-        source: "/receipts-pdf/:path*",
-        destination: `${backendHost}/receipts-pdf/:path*`,
-      },
-    ];
+    const externalBackend = process.env.BACKEND_URL;
+    if (!externalBackend || !/^https?:\/\//i.test(externalBackend)) {
+      return [];
+    }
+    const backendHost = externalBackend.replace(/\/api\/v1\/?$/, "").replace(/\/$/, "");
+    return {
+      fallback: [
+        {
+          source: "/api/:path*",
+          destination: `${backendHost}/api/:path*`,
+        },
+        {
+          source: "/receipts-pdf/:path*",
+          destination: `${backendHost}/receipts-pdf/:path*`,
+        },
+      ],
+    };
   },
 };
 

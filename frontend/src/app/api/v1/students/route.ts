@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabase";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
 export async function GET() {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
+  }
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -10,7 +13,7 @@ export async function GET() {
       .order("created_at", { ascending: false });
 
     if (error) {
-      return NextResponse.json({ detail: error.message }, { status: 500 });
+      return NextResponse.json({ detail: error.message }, { status: 503 });
     }
 
     const formatted = (data || []).map((s: any) => ({
@@ -25,24 +28,30 @@ export async function GET() {
       admission_date: s.admission_date,
       status: s.status,
       is_active: s.users?.is_active ?? true,
+      total_fee: 0,
+      total_paid: 0,
+      remaining_balance: 0,
     }));
 
     return NextResponse.json(formatted);
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 500 });
+    return NextResponse.json({ detail: err.message }, { status: 503 });
   }
 }
 
 export async function POST(req: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
+  }
   try {
     const body = await req.json();
     const supabase = getSupabaseAdmin();
 
-    const { data: countData } = await supabase
+    const { count } = await supabase
       .from("student_profiles")
       .select("id", { count: "exact", head: true });
 
-    const nextNum = ((countData as any)?.length || 1) + 1;
+    const nextNum = (count || 0) + 1;
     const studentId = body.student_id || `STU${String(nextNum).padStart(4, "0")}`;
 
     const { data: user, error: userErr } = await supabase
@@ -85,6 +94,6 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 500 });
+    return NextResponse.json({ detail: err.message }, { status: 503 });
   }
 }

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabase";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
 export async function GET() {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ detail: "Database not configured" }, { status: 503 });
+  }
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -10,13 +13,11 @@ export async function GET() {
       .order("generated_at", { ascending: false });
 
     if (error) {
-      console.error("Receipts fetch error:", error.message);
-      return NextResponse.json([], { status: 200 });
+      return NextResponse.json({ detail: error.message }, { status: 503 });
     }
 
     return NextResponse.json(data || []);
   } catch (err: any) {
-    console.error("Receipts route error:", err?.message);
-    return NextResponse.json([], { status: 200 });
+    return NextResponse.json({ detail: err?.message }, { status: 503 });
   }
 }
