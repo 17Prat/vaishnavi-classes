@@ -188,20 +188,20 @@ export default function LoginPage() {
         </div>
 
         {/* Tab Switcher: Sign In vs Create Account */}
-        <div className="flex bg-slate-200/80 p-1.5 rounded-2xl mb-6 text-base font-bold">
+        <div className="flex bg-slate-200/80 p-1.5 rounded-2xl mb-5 text-sm sm:text-base font-bold">
           <button
             type="button"
             onClick={() => {
               setActiveTab("login");
               setError("");
             }}
-            className={`flex-1 py-3 rounded-xl transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 sm:py-3 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
               activeTab === "login"
                 ? "bg-white text-indigo-700 shadow-sm font-black"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <UserCheck className="h-5 w-5" /> Sign In
+            <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" /> Sign In
           </button>
           <button
             type="button"
@@ -209,30 +209,30 @@ export default function LoginPage() {
               setActiveTab("register");
               setError("");
             }}
-            className={`flex-1 py-3 rounded-xl transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 sm:py-3 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
               activeTab === "register"
                 ? "bg-white text-indigo-700 shadow-sm font-black"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <UserPlus className="h-5 w-5" /> Create Account
+            <UserPlus className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" /> Create Account
           </button>
         </div>
 
         {/* Main Card */}
         <Card className="shadow-2xl border-slate-200/90 rounded-3xl overflow-hidden">
-          <CardHeader className="pb-4 pt-6 bg-white">
-            <CardTitle className="text-2xl font-black text-slate-900">
+          <CardHeader className="pb-4 pt-5 px-4 sm:px-6 bg-white">
+            <CardTitle className="text-xl sm:text-2xl font-black text-slate-900">
               {activeTab === "login" ? "Account Sign In" : "New Account Registration"}
             </CardTitle>
-            <CardDescription className="text-base text-slate-600 font-medium mt-1">
+            <CardDescription className="text-sm sm:text-base text-slate-600 font-medium mt-1">
               {activeTab === "login"
                 ? "Enter your assigned User ID (e.g. ADM0001, STF0001, STU0001) or mobile"
                 : "Register for Vaishnavi Classes portal to access fee ledger and notices"}
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="bg-white px-6 pb-6">
+          <CardContent className="bg-white px-4 sm:px-6 pb-6">
             {error && (
               <div className="p-4 mb-5 bg-red-50 border-2 border-red-200 text-red-700 rounded-xl text-base font-bold">
                 {error}

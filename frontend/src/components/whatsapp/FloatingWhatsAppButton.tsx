@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
 import { getDirectChatWhatsAppUrl, openWhatsAppChat, BUSINESS_WHATSAPP_NUMBER } from "@/config/whatsapp";
 import { MessageCircle, X, Send } from "lucide-react";
 
 export function FloatingWhatsAppButton() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [quickMsg, setQuickMsg] = useState("");
+  const isPortal = pathname?.startsWith("/admin") || pathname?.startsWith("/staff") || pathname?.startsWith("/student");
 
   const handleOpenDirect = () => {
     const url = getDirectChatWhatsAppUrl(
@@ -18,10 +21,14 @@ export function FloatingWhatsAppButton() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div
+      className={`fixed right-4 lg:right-6 z-50 flex flex-col items-end ${
+        isPortal ? "bottom-20 lg:bottom-6" : "bottom-4 sm:bottom-6"
+      }`}
+    >
       {/* Quick Popup Box */}
       {isOpen && (
-        <div className="mb-3 w-80 rounded-2xl bg-white p-4 shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="mb-3 w-[calc(100vw-2rem)] max-w-80 rounded-2xl bg-white p-4 shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
               <img

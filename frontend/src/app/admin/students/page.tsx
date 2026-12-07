@@ -245,17 +245,17 @@ export default function AdminStudentsPage() {
               Manage student admissions, customized batch enrollments, and ledger discounts.
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <a
               href={`${API_BASE_URL}/students/export/csv`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold shadow-xs transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold shadow-xs transition-colors whitespace-nowrap flex-1 sm:flex-none"
             >
-              <Download className="h-4 w-4" /> Export CSV
+              <Download className="h-4 w-4 shrink-0" /> Export CSV
             </a>
-            <Button onClick={() => setShowAddModal(true)} className="gap-2 text-sm font-bold h-11 px-5 shadow-sm">
-              <UserPlus className="h-5 w-5" /> Add Student
+            <Button onClick={() => setShowAddModal(true)} className="gap-2 text-sm font-bold h-11 px-5 shadow-sm whitespace-nowrap flex-1 sm:flex-none">
+              <UserPlus className="h-5 w-5 shrink-0" /> Add Student
             </Button>
           </div>
         </div>

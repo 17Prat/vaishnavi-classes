@@ -33,12 +33,14 @@ import {
   Phone,
   Building2,
   MapPin,
+  Menu,
   X
 } from "lucide-react";
 
 export default function LandingPage() {
   const { user } = useAuth();
   const [mounted, setMounted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -180,26 +182,29 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans scroll-smooth">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-800 flex flex-col font-sans scroll-smooth">
       {/* Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-900 text-white text-xs py-2 px-4 shadow-xs">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-medium">
-            <span className="bg-amber-400 text-slate-900 font-extrabold px-2.5 py-0.5 rounded text-[10px] uppercase tracking-wider animate-pulse">
+      <div className="bg-gradient-to-r from-blue-950 via-indigo-900 to-blue-900 text-white text-xs py-2 px-3 sm:px-4 shadow-xs">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-medium min-w-0">
+            <span className="bg-amber-400 text-slate-900 font-extrabold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider shrink-0 whitespace-nowrap">
               Admissions Open 2026-27
             </span>
-            <span className="text-slate-100">Welcome to Vaishnavi Classes — 28+ Years of Academic Excellence (Since 1996)</span>
+            <span className="hidden lg:inline text-slate-100 truncate">
+              Welcome to Vaishnavi Classes — 28+ Years of Academic Excellence (Since 1996)
+            </span>
           </div>
-          <div className="flex items-center gap-4 text-[11px] font-medium">
+          <div className="flex items-center gap-2.5 sm:gap-4 text-[11px] font-medium ml-auto shrink-0">
             <button
               onClick={() => handleDirectChat()}
-              className="flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer font-bold"
+              className="flex items-center gap-1 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer font-bold whitespace-nowrap"
             >
-              <PhoneCall className="h-3 w-3 text-emerald-400" />
-              <span>WhatsApp: +91 96642 57346</span>
+              <PhoneCall className="h-3 w-3 text-emerald-400 shrink-0" />
+              <span className="hidden sm:inline">WhatsApp: </span>
+              <span>+91 96642 57346</span>
             </button>
-            <span className="text-slate-400">|</span>
-            <Link href="/login" className="hover:text-indigo-200 transition-colors font-bold text-white flex items-center gap-1">
+            <span className="text-slate-400 hidden sm:inline">|</span>
+            <Link href="/login" className="hidden sm:inline-flex hover:text-indigo-200 transition-colors font-bold text-white items-center gap-1 whitespace-nowrap">
               Portal Login →
             </Link>
           </div>
@@ -208,64 +213,110 @@ export default function LandingPage() {
 
       {/* Main Header / Navigation */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[64px] py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group min-w-0 shrink">
             <img
               src="/logo.png"
               alt="Vaishnavi Classes Logo"
-              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-cover shadow-sm border border-slate-200 transition-transform group-hover:scale-105"
+              className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl object-cover shadow-sm border border-slate-200 shrink-0 transition-transform group-hover:scale-105"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-lg sm:text-2xl font-black tracking-tight text-slate-900">
+                <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 whitespace-nowrap truncate">
                   Vaishnavi Classes
                 </span>
-                <span className="hidden sm:inline-flex bg-indigo-100 text-indigo-800 text-xs font-black px-2.5 py-0.5 rounded-full border border-indigo-200">
+                <span className="hidden md:inline-flex bg-indigo-100 text-indigo-800 text-[11px] font-black px-2 py-0.5 rounded-full border border-indigo-200 whitespace-nowrap shrink-0">
                   Since 1996
                 </span>
               </div>
-              <p className="hidden sm:block text-xs sm:text-sm text-slate-600 font-semibold">
+              <p className="hidden xl:block text-xs text-slate-600 font-semibold whitespace-nowrap">
                 Pioneers in Quality Education &amp; Board Exam Coaching
               </p>
             </div>
           </Link>
 
-          <div className="hidden md:flex items-center gap-8 text-base font-bold text-slate-700">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-bold text-slate-700 whitespace-nowrap shrink-0">
             <a href="#courses" className="hover:text-indigo-600 transition-colors">Courses</a>
             <a href="#why-us" className="hover:text-indigo-600 transition-colors">Why Vaishnavi</a>
             <a href="#enquiry" className="hover:text-indigo-600 transition-colors text-indigo-600 font-black">
               Admission Enquiry
             </a>
-          </div>
+          </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               onClick={() => handleDirectChat()}
-              className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg shadow-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
             >
-              <Send className="h-4 w-4" />
-              WhatsApp Us
+              <Send className="h-3.5 w-3.5 shrink-0" />
+              <span>WhatsApp Us</span>
             </button>
 
             <Link
               href={mounted && user && user.role ? `/${user.role}` : "/login"}
-              className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg shadow-sm transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-3 sm:px-4 py-2 rounded-lg shadow-sm transition-all whitespace-nowrap"
             >
-              <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              Portal Login
+              <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span>{mounted && user && user.role ? "Dashboard" : "Portal Login"}</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              className="lg:hidden inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile / Tablet Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 shadow-md">
+            <a
+              href="#courses"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              Courses
+            </a>
+            <a
+              href="#why-us"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              Why Vaishnavi
+            </a>
+            <a
+              href="#enquiry"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-sm font-black text-indigo-700 bg-indigo-50/70"
+            >
+              Admission Enquiry
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleDirectChat();
+              }}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold"
+            >
+              <Send className="h-4 w-4" /> WhatsApp Us (+91 96642 57346)
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/70 via-white to-slate-50 pt-12 pb-16 lg:pt-16 lg:pb-24 border-b border-slate-200">
+      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/70 via-white to-slate-50 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-24 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Headline and Call-to-Actions */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 bg-emerald-100/90 border border-emerald-300 text-emerald-900 text-sm font-black px-4 py-2 rounded-full shadow-xs">
-                <Sparkles className="h-4 w-4 text-emerald-600" />
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 bg-emerald-100/90 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-black px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full shadow-xs">
+                <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600 shrink-0" />
                 <span>28+ Years of Academic Excellence (Est. 1996)</span>
               </div>
 
@@ -273,15 +324,15 @@ export default function LandingPage() {
                 Empowering Students to Achieve <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-indigo-600">Top Academic Results</span>
               </h1>
 
-              <p className="text-base sm:text-xl text-slate-700 leading-relaxed font-medium">
+              <p className="text-sm sm:text-lg lg:text-xl text-slate-700 leading-relaxed font-medium">
                 Vaishnavi Classes provides expert-led, result-driven coaching for 8th, 9th, 10th School Boards (SSC/CBSE) and 11th &amp; 12th Science &amp; Commerce. Experience personalized guidance, small batch sizes, and transparent digital fee management.
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-2.5 pt-2">
                 <a
                   href="#enquiry"
-                  className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-xs transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-5 py-3 sm:py-2.5 rounded-xl sm:rounded-lg shadow-xs transition-all cursor-pointer whitespace-nowrap"
                 >
                   <Send className="h-4 w-4 shrink-0" />
                   <span>Enquire Now</span>
@@ -289,7 +340,7 @@ export default function LandingPage() {
 
                 <button
                   onClick={() => handleDirectChat()}
-                  className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm px-4 py-2.5 rounded-lg shadow-xs transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm px-5 py-3 sm:py-2.5 rounded-xl sm:rounded-lg shadow-xs transition-all cursor-pointer whitespace-nowrap"
                 >
                   <MessageSquare className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span>WhatsApp Chat</span>
@@ -297,7 +348,7 @@ export default function LandingPage() {
 
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1 text-indigo-700 hover:text-indigo-900 font-semibold text-sm px-3 py-2"
+                  className="inline-flex items-center justify-center gap-1 text-indigo-700 hover:text-indigo-900 font-semibold text-sm px-3 py-2.5 whitespace-nowrap"
                 >
                   <span>Portal Login</span>
                   <ArrowRight className="h-4 w-4" />
@@ -392,11 +443,11 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 px-6 pb-4 -mx-4 sm:mx-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {courses.map((course, idx) => (
               <div
                 key={idx}
-                className={`w-[68%] max-w-[260px] sm:w-[52%] sm:max-w-[280px] md:w-auto md:max-w-none min-h-[340px] md:min-h-0 snap-center shrink-0 md:shrink rounded-3xl p-5 sm:p-6 border-2 ${course.color} transition-all duration-200 hover:shadow-xl flex flex-col justify-between group bg-white`}
+                className={`rounded-3xl p-5 sm:p-6 border-2 ${course.color} transition-all duration-200 hover:shadow-xl flex flex-col justify-between group bg-white`}
               >
                 <div>
                   <span className="text-xs font-black uppercase px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
@@ -704,8 +755,8 @@ export default function LandingPage() {
 
       {/* SUCCESS CONFIRMATION MODAL */}
       {submittedModalOpen && submittedData && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-7 sm:p-8 border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
             <button
               onClick={() => setSubmittedModalOpen(false)}
               className="absolute top-5 right-5 p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600"

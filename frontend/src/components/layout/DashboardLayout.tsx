@@ -51,7 +51,7 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/70">
+    <div className="min-h-screen bg-slate-50/70 overflow-x-hidden">
       <Sidebar />
       <div className="lg:pl-72 flex flex-col min-h-screen">
         <Header />
