@@ -37,3 +37,5 @@ Thumbs.db
 
 .env.local
 frontend/.env.local
+frontend/.netlify/
+.netlify/netlify.toml
