@@ -23,7 +23,7 @@ export function FloatingWhatsAppButton() {
   return (
     <div
       className={`fixed right-4 lg:right-6 z-50 flex flex-col items-end ${
-        isPortal ? "bottom-20 lg:bottom-6" : "bottom-4 sm:bottom-6"
+        isPortal ? "bottom-24 lg:bottom-6" : "bottom-16 sm:bottom-6"
       }`}
     >
       {/* Quick Popup Box */}
