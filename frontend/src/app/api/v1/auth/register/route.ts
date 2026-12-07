@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
-import { hashPassword, signSessionToken, verifyPassword } from "@/lib/auth-server";
+import { generateNextSequentialCode, hashPassword, signSessionToken, verifyPassword } from "@/lib/auth-server";
 
 export async function POST(req: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -58,20 +58,7 @@ export async function POST(req: NextRequest) {
     }
 
     const prefix = role === "admin" ? "ADM" : role === "staff" ? "STF" : "STU";
-    const { data: existingIds } = await supabase
-      .from("users")
-      .select("login_id")
-      .ilike("login_id", `${prefix}%`);
-
-    let maxNum = 0;
-    for (const row of existingIds || []) {
-      const match = String(row.login_id || "").match(/(\d+)$/);
-      if (match) {
-        const n = parseInt(match[1], 10);
-        if (n > maxNum) maxNum = n;
-      }
-    }
-    const loginId = `${prefix}${String(maxNum + 1).padStart(4, "0")}`;
+    const loginId = await generateNextSequentialCode(supabase, "users", "login_id", prefix);
     const hashedPassword = hashPassword(password);
 
     const { data: user, error: userErr } = await supabase

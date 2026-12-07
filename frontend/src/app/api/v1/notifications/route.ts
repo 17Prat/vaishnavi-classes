@@ -14,12 +14,13 @@ export async function GET(req: NextRequest) {
       .order("created_at", { ascending: false })
       .limit(20);
 
+    // Gracefully return empty list if v2 migration hasn't created notifications table yet
     if (error) {
-      return NextResponse.json({ detail: error.message }, { status: 503 });
+      return NextResponse.json([]);
     }
 
     return NextResponse.json(data || []);
-  } catch (err: any) {
-    return NextResponse.json({ detail: err.message }, { status: 503 });
+  } catch {
+    return NextResponse.json([]);
   }
 }

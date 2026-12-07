@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hashPassword, requireAuth } from "@/lib/auth-server";
+import { generateNextSequentialCode, hashPassword, requireAuth } from "@/lib/auth-server";
 
 export async function GET(req: NextRequest) {
   const { auth, errorResponse } = await requireAuth(req);
@@ -66,13 +66,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { supabase } = auth;
 
-    const { count } = await supabase
-      .from("student_profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("institute_id", auth.user.institute_id);
-
-    const nextNum = (count || 0) + 1;
-    const studentId = body.student_id || `STU${String(nextNum).padStart(4, "0")}`;
+    const studentId =
+      body.student_id || (await generateNextSequentialCode(supabase, "users", "login_id", "STU"));
     const initialPassword = body.custom_password || body.password || "student123";
 
     const { data: user, error: userErr } = await supabase

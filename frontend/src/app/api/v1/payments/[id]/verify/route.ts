@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-server";
+import { generateNextSequentialCode, requireAuth } from "@/lib/auth-server";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
@@ -100,12 +100,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .eq("id", payment.student_id)
       .maybeSingle();
 
-    const { count: recCount } = await supabase
-      .from("receipts")
-      .select("id", { count: "exact", head: true });
-    const receiptNumber = `REC-2026-${String((recCount || 0) + 1).padStart(4, "0")}`;
+    const receiptNumber = await generateNextSequentialCode(supabase, "receipts", "receipt_number", "REC-2026-");
 
-    await supabase.from("receipts").insert({
+    const recPayload: Record<string, any> = {
       institute_id: payment.institute_id,
       payment_id: payment.id,
       receipt_number: receiptNumber,
@@ -115,7 +112,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       payment_method: payment.payment_method || "upi",
       qr_code_data: `/verify-receipt/${receiptNumber}`,
       pdf_filename: `${receiptNumber}.pdf`,
+    };
+    const { error: recErr } = await supabase.from("receipts").insert({
+      ...recPayload,
+      balance_after: balanceAfter,
     });
+    if (recErr) {
+      await supabase.from("receipts").insert(recPayload);
+    }
 
     return NextResponse.json({
       message: "Payment verified and official receipt issued",

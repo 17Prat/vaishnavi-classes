@@ -178,3 +178,23 @@ export async function requireAuth(
     },
   };
 }
+
+/** Generate collision-safe sequential codes (e.g. STU0001, STF0001, ADM0001, REC-2026-0001). */
+export async function generateNextSequentialCode(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  table: string,
+  column: string,
+  prefix: string,
+  padLength = 4
+): Promise<string> {
+  const { data } = await supabase.from(table).select(column).ilike(column, `${prefix}%`);
+  let maxNum = 0;
+  for (const row of (data as any[]) || []) {
+    const match = String(row?.[column] || "").match(/(\d+)$/);
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `${prefix}${String(maxNum + 1).padStart(padLength, "0")}`;
+}

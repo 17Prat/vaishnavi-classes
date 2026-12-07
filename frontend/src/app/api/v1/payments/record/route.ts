@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-server";
+import { generateNextSequentialCode, requireAuth } from "@/lib/auth-server";
 
 export async function POST(req: NextRequest) {
   const { auth, errorResponse } = await requireAuth(req, ["admin", "staff"]);
@@ -89,10 +89,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { count: recCount } = await supabase
-      .from("receipts")
-      .select("id", { count: "exact", head: true });
-    const receiptNumber = `REC-2026-${String((recCount || 0) + 1).padStart(4, "0")}`;
+    const receiptNumber = await generateNextSequentialCode(supabase, "receipts", "receipt_number", "REC-2026-");
 
     const recPayload: Record<string, any> = {
       institute_id: student.institute_id,
