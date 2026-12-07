@@ -50,7 +50,6 @@ export default function LoginPage() {
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [adminAuthLoginId, setAdminAuthLoginId] = useState("");
   const [adminAuthPassword, setAdminAuthPassword] = useState("");
-  const [regSuccess, setRegSuccess] = useState<any>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -168,14 +167,21 @@ export default function LoginPage() {
           : {}),
       });
 
-      setRegSuccess({
-        loginId: u.login_id,
-        name: u.full_name,
-        role: u.role,
-        password: regPassword,
-        phone: regPhone,
-        course: regRole === "student" ? regCourse : undefined,
-      });
+      const waUrl = getCredentialsWhatsAppUrl(
+        {
+          fullName: u.full_name || regFullName,
+          loginId: u.login_id,
+          password: regPassword,
+          courseName: regRole === "student" ? regCourse : undefined,
+          roleLabel: regRole,
+        },
+        regPhone
+      );
+
+      router.replace(`/${u.role}`);
+      setTimeout(() => {
+        openWhatsAppChat(waUrl);
+      }, 250);
     } catch (err: any) {
       setError(err.message || "Registration failed. Please try again.");
     } finally {
@@ -300,49 +306,6 @@ export default function LoginPage() {
             {error && (
               <div className="p-4 mb-5 bg-red-50 border-2 border-red-200 text-red-700 rounded-xl text-base font-bold">
                 {error}
-              </div>
-            )}
-
-            {regSuccess && (
-              <div className="p-4 mb-5 bg-emerald-50 border-2 border-emerald-200 text-emerald-900 rounded-2xl text-sm font-medium space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-black text-base sm:text-lg">Account created successfully!</p>
-                    <p className="mt-1 text-xs sm:text-sm text-emerald-800">
-                      User ID: <span className="font-mono font-black text-indigo-700">{regSuccess.loginId}</span> • Password: <span className="font-mono font-black">{regSuccess.password}</span>
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      openWhatsAppChat(
-                        getCredentialsWhatsAppUrl(
-                          {
-                            fullName: regSuccess.name,
-                            loginId: regSuccess.loginId,
-                            password: regSuccess.password,
-                            courseName: regSuccess.course,
-                          },
-                          regSuccess.phone || ""
-                        )
-                      )
-                    }
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm gap-1.5 h-10"
-                  >
-                    <Send className="h-4 w-4 shrink-0" /> Send ID &amp; Password on WhatsApp
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => router.push(`/${regSuccess.role}`)}
-                    className="bg-white border-emerald-300 text-emerald-900 font-black text-xs sm:text-sm h-10"
-                  >
-                    Go to Dashboard →
-                  </Button>
-                </div>
               </div>
             )}
 

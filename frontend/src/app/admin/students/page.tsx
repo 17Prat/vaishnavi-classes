@@ -13,6 +13,7 @@ import { Student, Course, Batch, FeePlan } from "@/types";
 import { RecordPaymentModal } from "@/components/payments/RecordPaymentModal";
 import { WhatsAppModal } from "@/components/reminders/WhatsAppModal";
 import { CredentialsWhatsAppModal, StudentCredentialTarget } from "@/components/students/CredentialsWhatsAppModal";
+import { getCredentialsWhatsAppUrl, openWhatsAppChat } from "@/config/whatsapp";
 import {
   UserPlus,
   Search,
@@ -161,15 +162,16 @@ export default function AdminStudentsPage() {
       setCustomOriginalFee("");
       loadData();
       if (created?.id) {
-        setCredModalStudent({
-          id: created.id,
-          full_name: created.full_name || fullName,
-          login_id: created.login_id || created.student_id,
-          phone: created.phone || phone || guardianPhone,
-          guardian_phone: created.guardian_phone || guardianPhone,
-          batch_name: assignedBatchName,
-          initial_password: created.initial_password || customPassword.trim() || "student123",
-        });
+        const waUrl = getCredentialsWhatsAppUrl(
+          {
+            fullName: created.full_name || fullName,
+            loginId: created.login_id || created.student_id,
+            password: created.initial_password || customPassword.trim() || "student123",
+            courseName: assignedBatchName,
+          },
+          created.phone || phone || guardianPhone
+        );
+        openWhatsAppChat(waUrl);
       }
     } catch (err: any) {
       alert("Failed to enroll student: " + (err.message || "Unknown error"));

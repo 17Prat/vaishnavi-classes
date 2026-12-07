@@ -76,8 +76,8 @@ export function openWhatsAppChat(url: string) {
 
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (isMobile) {
-    // On mobile devices, window.location.href or direct open launches the native WhatsApp application
-    window.open(url, "_blank");
+    // On mobile devices (especially iOS Safari), direct navigation reliably launches WhatsApp without popup blocking
+    window.location.href = url;
   } else {
     // Desktop: opens WhatsApp Web or desktop client tab
     window.open(url, "_blank", "noopener,noreferrer");

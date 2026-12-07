@@ -88,9 +88,21 @@ export function CredentialsWhatsAppModal({
         method: "PUT",
         body: JSON.stringify(payload),
       });
+      const updatedId = res?.login_id || loginId.trim() || origId;
       if (res?.login_id) setLoginId(res.login_id);
-      setSavedNotice("Login ID & Password updated! You can now send them to the student's WhatsApp.");
       onUpdated?.();
+      onOpenChange(false);
+      openWhatsAppChat(
+        getCredentialsWhatsAppUrl(
+          {
+            fullName: student.full_name,
+            loginId: updatedId,
+            password: password.trim() || undefined,
+            courseName: student.batch_name || undefined,
+          },
+          targetPhone
+        )
+      );
     } catch (err: any) {
       setError(err.message || "Failed to update student credentials");
     } finally {
