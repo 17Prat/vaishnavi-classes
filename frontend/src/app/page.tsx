@@ -85,24 +85,24 @@ export default function LandingPage() {
 
   const pharmaCourses = [
     {
-      title: "Vaishnavi Pharma Academy — Pharma Admission",
-      board: "D.Pharm / B.Pharm / GPAT",
-      desc: "Complete pharmacy coaching, D.Pharm & B.Pharm subject guidance, GPAT/NIPER preparation, and direct Pharma Admission support.",
-      badge: "Pharma Admission",
+      title: "Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)",
+      board: "D.Pharm (Diploma in Pharmacy)",
+      desc: "Complete D.Pharm coaching, subject-wise pharmacy guidance, exam preparation, and direct D.Pharm Pharma Admission support.",
+      badge: "D.Pharm Admission",
       color: "border-teal-500/30 bg-teal-50/50 hover:border-teal-500/60",
       accent: "text-teal-800",
-    },
-    {
-      title: "Vaishnavi Pharma Academy — Private Class Admission",
-      board: "1-on-1 & Small Group Pharma Tuition",
-      desc: "Dedicated private class coaching for Pharmacology, Pharmaceutics, Pharmaceutical Chemistry, and exam clearance.",
-      badge: "Private Class Admission",
-      color: "border-cyan-500/30 bg-cyan-50/50 hover:border-cyan-500/60",
-      accent: "text-cyan-800",
     },
   ];
 
   const courses = [
+    {
+      title: "10th Private (SSC / CBSE)",
+      board: "10th Private Batch",
+      desc: "Dedicated 10th Private coaching with individual attention, full syllabus completion, regular tests, and board exam preparation.",
+      badge: "10th Private",
+      color: "border-indigo-500/20 bg-indigo-50/50 hover:border-indigo-500/40",
+      accent: "text-indigo-700",
+    },
     {
       title: "Class 8th to 10th (Secondary)",
       board: "SSC / CBSE / ICSE",
@@ -519,21 +519,21 @@ export default function LandingPage() {
                     Pharmacy Coaching &amp; Admissions
                   </span>
                   <h3 className="text-2xl font-black text-slate-900 mt-2">
-                    Vaishnavi Pharma Academy
+                    Vaishnavi Pharma Academy — D.Pharm
                   </h3>
                   <p className="text-sm text-slate-600 font-medium mt-0.5">
-                    Select Pharma Admission or Private Class Admission to enquire or register directly.
+                    Select D.Pharm (Pharma Admission) to enquire or register directly.
                   </p>
                 </div>
                 <Link
                   href="/login?tab=register&academy=pharma"
                   className="inline-flex items-center justify-center gap-2 bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black px-4 py-2.5 rounded-xl shadow-xs whitespace-nowrap"
                 >
-                  Register for Pharma →
+                  Register for D.Pharm →
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 max-w-2xl gap-4 sm:gap-6">
                 {pharmaCourses.map((pc, idx) => (
                   <div
                     key={idx}
@@ -573,7 +573,7 @@ export default function LandingPage() {
 
           {/* Private Coaching Classes Grid */}
           {(activeAcademyFilter === "all" || activeAcademyFilter === "private") && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {courses.map((course, idx) => (
                 <div
                   key={idx}
@@ -882,13 +882,13 @@ export default function LandingPage() {
                         onChange={(e) => setFormData({ ...formData, serviceType: e.target.value })}
                         className="w-full h-13 rounded-xl border-2 border-slate-300 bg-white px-4 text-base text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       >
+                        <option value="10th Private (SSC / CBSE)">10th Private (SSC / CBSE)</option>
                         <option value="10th Board Coaching (SSC/CBSE)">10th Board Coaching (SSC/CBSE)</option>
                         <option value="Class 11th & 12th Science">Class 11th &amp; 12th Science</option>
                         <option value="Class 11th & 12th Commerce">Class 11th &amp; 12th Commerce</option>
                         <option value="Class 8th to 10th (Secondary)">Class 8th to 10th (Secondary)</option>
                         <option value="Revision & Test Series Batch">Revision &amp; Test Series Batch</option>
-                        <option value="Vaishnavi Pharma Academy — Pharma Admission">Vaishnavi Pharma Academy — Pharma Admission</option>
-                        <option value="Vaishnavi Pharma Academy — Private Class Admission">Vaishnavi Pharma Academy — Private Class Admission</option>
+                        <option value="Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)">Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)</option>
                         <option value="Fee Plan & Admission Inquiries">Fee Plan &amp; Admission Inquiries</option>
                         <option value="General Information">General Information</option>
                         {adminBatches
@@ -897,6 +897,7 @@ export default function LandingPage() {
                               ![
                                 "Vaishnavi Pharma Academy — Pharma Admission",
                                 "Vaishnavi Pharma Academy — Private Class Admission",
+                                "Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)",
                               ].includes(b.name)
                           )
                           .map((b: any) => (

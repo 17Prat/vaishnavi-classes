@@ -59,7 +59,7 @@ export default function LoginPage() {
       if (tab === "register") setActiveTab("register");
       if (acad === "pharma") {
         setAcademyTrack("pharma");
-        if (!course) setRegCourse("Vaishnavi Pharma Academy — Pharma Admission");
+        if (!course) setRegCourse("Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)");
       } else if (acad === "private") {
         setAcademyTrack("private");
       }
@@ -138,7 +138,13 @@ export default function LoginPage() {
     try {
       const matchedBatch =
         regBatchId ||
-        liveBatches.find((b: any) => String(b.name || "").toLowerCase() === regCourse.toLowerCase())?.id ||
+        liveBatches.find((b: any) => {
+          const bName = String(b.name || "").toLowerCase();
+          const sel = regCourse.toLowerCase();
+          if (bName === sel) return true;
+          if (sel.includes("d.pharm") && bName.includes("pharma admission")) return true;
+          return false;
+        })?.id ||
         undefined;
 
       const u = await registerUser({
@@ -512,7 +518,7 @@ export default function LoginPage() {
                           onClick={() => {
                             setAcademyTrack("pharma");
                             setRegBatchId("");
-                            setRegCourse("Vaishnavi Pharma Academy — Pharma Admission");
+                            setRegCourse("Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)");
                           }}
                           className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
                             academyTrack === "pharma"
@@ -522,37 +528,11 @@ export default function LoginPage() {
                         >
                           <p className="text-xs sm:text-sm font-black">Vaishnavi Pharma Academy</p>
                           <p className="text-[11px] text-slate-600 font-medium mt-0.5">
-                            Pharma Admission &amp; Private Class Admission
+                            D.Pharm (Pharma Admission)
                           </p>
                         </button>
                       </div>
                     </div>
-
-                    {academyTrack === "pharma" && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {[
-                          "Vaishnavi Pharma Academy — Pharma Admission",
-                          "Vaishnavi Pharma Academy — Private Class Admission",
-                        ].map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => {
-                              setRegCourse(opt);
-                              const match = liveBatches.find((b: any) => b.name === opt);
-                              setRegBatchId(match?.id || "");
-                            }}
-                            className={`px-3 py-2 rounded-xl border text-xs font-black text-left transition-all cursor-pointer ${
-                              regCourse === opt
-                                ? "bg-teal-700 text-white border-teal-700"
-                                : "bg-white text-teal-900 border-teal-200 hover:bg-teal-50"
-                            }`}
-                          >
-                            {opt.replace("Vaishnavi Pharma Academy — ", "")}
-                          </button>
-                        ))}
-                      </div>
-                    )}
 
                     <div>
                       <label className="text-xs sm:text-sm font-black text-slate-800 block mb-1.5">
@@ -573,19 +553,17 @@ export default function LoginPage() {
                       >
                         {academyTrack === "pharma" ? (
                           <>
-                            <option value="Vaishnavi Pharma Academy — Pharma Admission">
-                              Vaishnavi Pharma Academy — Pharma Admission
-                            </option>
-                            <option value="Vaishnavi Pharma Academy — Private Class Admission">
-                              Vaishnavi Pharma Academy — Private Class Admission
+                            <option value="Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)">
+                              Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)
                             </option>
                             {liveBatches
                               .filter(
                                 (b: any) =>
                                   String(b.name || b.course_name || "").toLowerCase().includes("pharma") &&
+                                  !String(b.name || "").toLowerCase().includes("private") &&
                                   ![
                                     "Vaishnavi Pharma Academy — Pharma Admission",
-                                    "Vaishnavi Pharma Academy — Private Class Admission",
+                                    "Vaishnavi Pharma Academy — D.Pharm (Pharma Admission)",
                                   ].includes(b.name)
                               )
                               .map((b: any) => (
@@ -596,6 +574,7 @@ export default function LoginPage() {
                           </>
                         ) : (
                           <>
+                            <option value="10th Private (SSC / CBSE)">10th Private (SSC / CBSE)</option>
                             <option value="Class 8th to 10th (Secondary)">Class 8th to 10th (Secondary)</option>
                             <option value="Class 11th & 12th Science">Class 11th &amp; 12th Science</option>
                             <option value="Class 11th & 12th Commerce">Class 11th &amp; 12th Commerce</option>
